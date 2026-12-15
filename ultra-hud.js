@@ -14,10 +14,21 @@
   const getNames = () => window.officeData?.names || FALLBACK_NAMES;
   const getRoles = () => window.officeData?.roles || FALLBACK_ROLES;
 
+  let labelMode = 'names'; // 'names' | 'depts' | 'none'
   function updateSpotLabels() {
     const roles = getRoles();
     document.querySelectorAll('.spot').forEach((el, idx) => {
-      if (roles[idx] && el.dataset.ultraRole !== roles[idx]) el.dataset.ultraRole = roles[idx];
+      if (labelMode === 'none') {
+        el.style.visibility = 'hidden';
+        return;
+      }
+      el.style.visibility = '';
+      if (labelMode === 'depts') {
+        const dept = DEPTS[idx]?.[0] || 'Genel';
+        if (el.dataset.ultraRole !== dept) el.dataset.ultraRole = dept;
+      } else {
+        if (roles[idx] && el.dataset.ultraRole !== roles[idx]) el.dataset.ultraRole = roles[idx];
+      }
       const st = window.liveRoom?.status?.(idx) || 'Çalışıyor';
       if (el.dataset.ultraCloud !== st) el.dataset.ultraCloud = st;
     });
@@ -232,6 +243,7 @@
       <button class="ultra-btn" id="ultra-tour-btn" title="Otomatik Kamera Turu (T)">${ICONS.video}Tur</button>
       <button class="ultra-btn" id="ultra-audio-btn" title="Ortam Sesi (A)">${ICONS.volOff}Ses</button>
       <button class="ultra-btn active" id="ultra-map-btn" title="Canlı Mini Harita (M)">${ICONS.map}Harita</button>
+      <button class="ultra-btn active" id="ultra-label-btn" title="Etiket Modu (İsimler / Birimler / Gizli)">Etiket: İsimler</button>
       <button class="ultra-btn" id="ultra-fs-btn" title="Tam Ekran (F)" style="padding:6px 8px">${ICONS.fs.replace('margin-right:5px','margin-right:0')}</button>
     </div>
   `;
@@ -419,6 +431,17 @@
       else s.workSec++;
     }
   }, 1000);
+
+  // Label mode cycle: names -> depts -> none
+  const labelBtn = document.getElementById('ultra-label-btn');
+  labelBtn.addEventListener('click', () => {
+    const order = ['names', 'depts', 'none'];
+    const labels = { names: 'Etiket: İsimler', depts: 'Etiket: Birimler', none: 'Etiket: Gizli' };
+    labelMode = order[(order.indexOf(labelMode) + 1) % order.length];
+    labelBtn.textContent = labels[labelMode];
+    labelBtn.classList.toggle('active', labelMode !== 'none');
+    updateSpotLabels();
+  });
 
   // Fullscreen toggle
   const fsBtn = document.getElementById('ultra-fs-btn');
