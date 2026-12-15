@@ -44,7 +44,7 @@ video:active{cursor:grabbing}
 <script>
 
 const $=s=>document.querySelector(s),el=t=>document.createElement(t)
-const names='Kaan Zeynep Defne Ece Can Selin Emre Burak Mert Elif Onur İrem'.split(' '),roles='Genel Müdür,Sosyal Medya & Trend,Senaryo & İçerik,Görsel & UI/UX Tasarım,Video Prodüksiyon,Kalite & Güvenlik,Yazılım & SaaS Mimarı,ERP & CRM Uzmanı,B2B Satış & Müşteri,Finans & Analitik,DevOps & Bulut,Performans Pazarlama'.split(',')
+const names='Kaan Zeynep Defne Ece Can Selin Emre Burak Mert Elif'.split(' '),roles='Genel Müdür,Sosyal Medya & Trend,Senaryo & İçerik,Görsel & UI/UX Tasarım,Video Prodüksiyon,Kalite & Güvenlik,Yazılım & SaaS Mimarı,ERP & CRM Uzmanı,B2B Satış & Müşteri,Finans & Analitik'.split(',')
 const dialog=$('dialog'),form=$('dialog form'),panel=$('#panel'),states=['Bekliyor','Çalışılıyor','Onay bekliyor','Tamamlandı']
 let jobs=JSON.parse(localStorage.getItem('ofis1')||'[]')
 const count=i=>jobs.filter(j=>j.agent==i&&j.state<3).length
@@ -56,7 +56,7 @@ const portraits=["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKgAAACoCAYAAAB0
 let chosen=-1,cam=0,zoom=1,panX=0,panY=0,drag,labels=true
 const shots=['Tüm stüdyo','Kurgu masası','Ses kabini','Yayın toplantısı']
 const coords=[
- [[34,43],[42,31],[46,50],[54,35],[73.5,47],[87,27],[60.4,69],[65.8,38],[57.8,52],[73.1,77],[25,65],[49,73]],
+ [[34,43],[42,31],[46,50],[54,35],[73.5,47],[87,27],[60.4,69],[65.8,38],[57.8,52],[73.1,77]],
  [[15,26],[46,16],[44,40],[72,22],null,null,null,null,[87,50],null],
  [null,null,null,null,null,[47,16]],
  [[53,14],null,[75,28],null,null,null,null,null,[25,22]]
