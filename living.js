@@ -70,7 +70,7 @@ gradient.addColorStop(0,'#281302aa');gradient.addColorStop(.54,'#40221443');grad
 ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
 const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,depthWrite:false})
 function shadow(p,w,d){let a=new T.Mesh(new T.PlaneGeometry(w,d),shade);a.rotation.x=-pi/2;a.position.y=.017;p.add(a);return a}
-const palette=['.24,.34,.14','.06,.15,.32','1.,.73,.56','.51,.29,.12','.06,.06,.08','.08,.09,.09','.12,.11,.16','.39,.12,.07','.07,.13,.2','.29,.41,.24','.14,.32,.44','.42,.18,.34']
+const palette=['.24,.34,.14','.06,.15,.32','1.,.73,.56','.51,.29,.12','.06,.06,.08','.08,.09,.09','.12,.11,.16','.39,.12,.07','.07,.13,.2','.29,.41,.24']
 const crew=actors.map(([k,x,y,z,yaw],i)=>{
  const {bones,g,map}=models[k],root=group(scene),by={},rest={}
  const mat=new T.MeshStandardMaterial({map,roughness:.88})
