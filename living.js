@@ -468,7 +468,7 @@ function renderWorker(u,t,upperPath){
  if(upperPath!==undefined)return
  let v=by.head.getWorldPosition(new V());v.y+=.226;v.project(camera)
  const p=coords[0][i];if(p){p[0]=(1+v.x)*50;p[1]=(1-v.y)*50}
- if(!cam){spots[i].style.left=p[0]+'%';spots[i].style.top=p[1]+'%'}
+ if(!cam&&spots[i]&&p){spots[i].style.left=p[0]+'%';spots[i].style.top=p[1]+'%'}
 }
 const pet=group(scene),fur=0xb97742
 function fluff(x,y,z,a,b,c,col=fur,parent=pet){return item(parent,x,y,z,a,b,c,col,0)}
