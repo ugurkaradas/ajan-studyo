@@ -203,7 +203,7 @@ async function livingRoom() {
             turnTo(seat + pi)
             step('arrive', 1.18, { p: last, a: angle })
             pause = time
-            step('talk', meet ? .1 : duration, { p: last, a: angle })
+            step('talk', meet ? .5 : duration, { p: last, a: angle })
             step('leave', 1.16, { p: last, a: angle })
         } else if (custom || chat || type === 'browse') {
             turnTo(facing); pause = time
@@ -304,7 +304,7 @@ async function livingRoom() {
             const f = unit((sec - part.start) / part.d)
             if (p) { [x, z] = p; yaw = a; stand = 1; chairShift = 1 }
             if (['arrive', 'talk', 'leave'].includes(kind)) {
-                talking = true; stand = kind === 'talk' ? 0 : ease(kind === 'arrive' ? 1 - f : f)
+                talking = true; stand = kind === 'talk' ? 0 : ease(kind === 'arrive' ? unit((1 - f) / .85) : f)
             }
             if (kind === 'talk' && current.type === 'read') read = ease(unit(Math.min(f, 1 - f) * part.d / 1.3))
             if (kind === 'social' && current.type !== 'delivery') {
