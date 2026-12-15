@@ -584,8 +584,52 @@
     minimap.classList.add('hidden');
     fab.style.display = 'none';
     const mzStyle = document.createElement('style');
-    mzStyle.textContent = `.pin.person[data-ultra-role]::after{content:" (" attr(data-ultra-role) ")";opacity:.8;font-weight:400;margin-left:3px} aside.mz-anchored{width:310px !important;max-height:360px !important;z-index:40 !important} aside.mz-anchored .mz-white{background:#fff !important;color:#111 !important;font-weight:600;text-align:center !important}`;
+    mzStyle.textContent = `
+      body > nav:not(#mz-rail){display:none !important}
+      #mz-brand{position:fixed;top:16px;left:16px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#231f1cef;border:1px solid #ffffff29;box-shadow:0 6px 24px #190e0326;backdrop-filter:blur(16px);color:#fff;font:600 14px/1 Segoe UI,system-ui,sans-serif;cursor:pointer}
+      #mz-brand::before{content:'▶';color:#fd8f43;font-size:12px}
+      #mz-rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:999px;background:#231f1cef;border:1px solid #ffffff29;box-shadow:0 6px 24px #190e0326;backdrop-filter:blur(16px)}
+      #mz-rail button{width:38px;height:38px;padding:0;border-radius:999px;background:transparent;border:none;color:#f1f5f9;display:flex;align-items:center;justify-content:center;cursor:pointer}
+      #mz-rail button:hover{background:#ffffff24}
+      #mz-rail svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+      .pin.person[data-ultra-role]::after{content:" (" attr(data-ultra-role) ")";opacity:.8;font-weight:400;margin-left:3px}
+      aside.mz-anchored{width:310px !important;max-height:360px !important;z-index:40 !important}
+      aside.mz-anchored .mz-white{background:#fff !important;color:#111 !important;font-weight:600;text-align:center !important}
+    `;
     document.head.appendChild(mzStyle);
+
+    const brand = document.createElement('button');
+    brand.id = 'mz-brand';
+    brand.textContent = 'Merkez Ofis';
+    brand.onclick = () => document.getElementById('reset')?.click();
+    document.body.appendChild(brand);
+
+    const rail = document.createElement('nav');
+    rail.id = 'mz-rail';
+    const railItems = [
+      ['Başlangıç açısı', 'M3 11 12 3 21 11V21H3Z', () => document.getElementById('reset')?.click()],
+      ['Görevler', 'M4 5H20V21H4Z M8 3V7 M16 3V7 M8 12H16 M8 16H13', () => { resetAside(); document.getElementById('tasks')?.click(); }],
+      ['Toplantı', 'M3 4H21V16H3Z M12 16V21 M8 21H16 M7 12L10 9L13 11L17 7', () => document.getElementById('meet')?.click()],
+      ['Ekip · 20', 'M2 20Q2 13 9 13T16 20 M9 4A3.5 3.5 0 1 1 8.99 4 M16 5Q22 8 16 11 M17 14Q22 15 22 20', () => { resetAside(); document.getElementById('team')?.click(); }],
+      ['Yakınlaştır', 'M5 12H19 M12 5V19', () => document.getElementById('in')?.click()],
+      ['Uzaklaştır', 'M5 12H19', () => document.getElementById('out')?.click()],
+      ['Masa yakın planı / Stüdyo', 'M3 6H15V18H3Z M15 10L21 7V17L15 14', () => document.getElementById('detail')?.click()],
+      ['Etiketler', 'M3 7H9 M13 7H21 M3 17H13 M17 17H21 M9 5H13V9H9Z M13 15H17V19H13Z', () => document.getElementById('tags')?.click()]
+    ];
+    function resetAside() {
+      const aside = document.querySelector('aside');
+      if (aside) { aside.classList.remove('mz-anchored'); aside.style.left = ''; aside.style.top = ''; aside.style.right = '68px'; }
+    }
+    railItems.forEach(([label, path, fn]) => {
+      const b = document.createElement('button');
+      b.title = label;
+      b.setAttribute('aria-label', label);
+      b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"></path></svg>`;
+      b.onclick = fn;
+      rail.appendChild(b);
+    });
+    document.body.appendChild(rail);
+
     setInterval(() => {
       document.querySelectorAll('.pin.person').forEach(p => {
         if (p.title && p.dataset.ultraRole !== p.title) p.dataset.ultraRole = p.title;
@@ -716,7 +760,7 @@
     drawer.classList.remove('hidden');
     drawer.style.left = '';
     drawer.style.top = '18px';
-    drawer.style.right = IS_MERKEZ ? '18px' : '68px';
+    drawer.style.right = '68px';
     drawer.style.bottom = '18px';
     drawer.style.maxHeight = '';
     renderDrawer();
