@@ -673,13 +673,21 @@
     renderDrawer();
   };
 
-  // Open Agent Detail Drawer directly when clicking any agent's .spot badge
+  // Open Agent Detail Drawer directly when clicking any agent's .spot or Merkez badge
   document.addEventListener('click', (e) => {
     const spot = e.target.closest?.('.spot');
-    if (!spot) return;
-    const spots = [...document.querySelectorAll('.spot')];
-    const idx = spots.indexOf(spot);
-    if (idx >= 0) window.openAgentDrawer(idx);
+    if (spot) {
+      const spots = [...document.querySelectorAll('.spot')];
+      const idx = spots.indexOf(spot);
+      if (idx >= 0) window.openAgentDrawer(idx);
+      return;
+    }
+    const btn = e.target.closest?.('button, .tag, .label, [data-agent]');
+    if (btn && !btn.closest('#ultra-dock, #ultra-agent-drawer, #ultra-minimap')) {
+      const txt = btn.textContent.trim();
+      const idx = getNames().findIndex(n => txt === n || txt.startsWith(n + ' ') || txt.includes('· ' + n));
+      if (idx >= 0) window.openAgentDrawer(idx);
+    }
   });
 
   // Inject "Detay & Konuşmalar" button into #panel.profile when opened
