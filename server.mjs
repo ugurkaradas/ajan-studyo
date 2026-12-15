@@ -17,7 +17,7 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json')
  return res.end(JSON.stringify({hermes:existsSync(join(home||'.','hermes','bin','hermes.exe')),comfy:ports.find(Boolean)||null}))
  }
- if(/^\/(?:studio-[1-4]\.mp4|studio3\.png|simulation\.html|mimari\.html|mimari\.js|three\.min\.js|GLTFLoader\.js|living\.js|ultra-hud\.js|live\/(?:actors\.json|motion\.json|pet\.glb|(?:room|wing)\.jpg|depth\.bin|(?:manuel|nathan|sophia)\.(?:json|bin|jpg)))$/.test(req.url)){
+ if(/^\/(?:studio-[1-4]\.mp4|studio3\.png|simulation\.html|three\.min\.js|GLTFLoader\.js|living\.js|ultra-hud\.js|live\/(?:actors\.json|motion\.json|pet\.glb|(?:room|wing)\.jpg|depth\.bin|(?:manuel|nathan|sophia)\.(?:json|bin|jpg)))$/.test(req.url)){
  const file=new URL('.'+req.url,import.meta.url)
  if(!existsSync(file)){res.writeHead(404);return res.end()}
  const size=statSync(file).size
@@ -31,9 +31,8 @@ http.createServer(async(req,res)=>{
  const stream=createReadStream(file,{start,end})
  res.on('close',()=>stream.destroy());stream.on('error',()=>res.destroy());stream.pipe(res);return
  }
- if(req.url==='/eski'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(readFileSync(new URL('./index.html',import.meta.url)))}
  if(req.url!=='/'){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type','text/html; charset=utf-8')
- res.end(readFileSync(new URL('./mimari.html',import.meta.url)))
+ res.end(readFileSync(new URL('./index.html',import.meta.url)))
 }).listen(4187,'127.0.0.1')
 
