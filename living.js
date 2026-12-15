@@ -415,10 +415,10 @@ async function livingRoom() {
             if (s < 0 && reach) target.lerp(new V(-.146, 1.08 - u.height, .34).lerp(new V(-.089, rest.head.y - .092, .111), sip), reach)
             if (read) target.lerp(new V(s * .154 + (s < 0 ? .29 * sin(pi * flip) : 0), .921 - y + (s < 0 ? .16 * sin(pi * flip) : 0), .30), read)
             if (phoneWeight && (s < 0 || act === 8)) target.lerp(new V(act === 8 ? s * .061 : -.136, .978 - y + .008 * sin(6 * t + s), .292), phoneWeight)
-            if (act === 2) target.lerp(new V(s * .255, rest.head.y - .025, .065), weight)
-            if (act === 3 && s < 0) target.lerp(new V(-.064, rest.head.y - .118, .12), weight)
-            if (act === 4) target.lerp(new V(s > 0 ? .079 : .024, .96 - y, .31), weight)
-            if (act === 5) target.lerp(new V(s * .062, .815 - y, .26), weight)
+            if (act === 2) target.lerp(new V(s * .23, .98 - y, .22), weight * .55)
+            if (act === 3 && s < 0) target.lerp(new V(-.11, .98 - y, .24), weight * .6)
+            if (act === 4) target.lerp(new V(s > 0 ? .11 : -.04, .91 - y, .31), weight * .65)
+            if (act === 5) target.lerp(new V(s * .115, .82 - y, .29), weight * .7)
             const express = chat * (.16 + .08 * sin(t + s)) + speak * (s < 0 ? .81 : .43) * (.84 + .16 * sin(4 * t + s))
             if (chat) target.lerp(new V(s * (.216 + .091 * sin(t * 2 + s)), .39 + .054 * sin(t * 3 + s), .366), express)
             if (browse && s < 0) target.lerp(new V(-.18, .429 + .072 * sin(t), .445), browse)
@@ -439,7 +439,7 @@ async function livingRoom() {
             // Share pronation along the forearm instead of twisting only the wrist.
             const axis = lo.clone().normalize(), relative = hand.clone().multiply(la.clone().invert())
             const twist = relative.x * axis.x + relative.y * axis.y + relative.z * axis.z
-            la.premultiply(q(axis, 1.32 * Math.atan2(twist * Math.sign(relative.w), Math.abs(relative.w))))
+            la.premultiply(q(axis, clamp(.55 * Math.atan2(twist * Math.sign(relative.w), Math.abs(relative.w)), -.85, .85)))
             pose(upper, ua, spin); pose(lower, la, ua); pose(palm, hand, la)
             for (let j = 0; j < 4; j++) {
                 const tap = typing * Math.pow(Math.max(0, sin((12 + j * .73) * t + j * 2.5 + s)), 4)
