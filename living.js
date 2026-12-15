@@ -9,6 +9,7 @@ const scene=new T.Scene(),w=11.15,h=w*9/16,camera=new T.OrthographicCamera(-w/2,
 camera.position.set(6.31,8.06,12.6);camera.lookAt(0,.821,0);camera.updateMatrixWorld()
 const get=async(f,m='json')=>{const r=await fetch('live/'+f);if(!r.ok)throw Error(f);return r[m]()},tex=async f=>{let t=await new T.TextureLoader().loadAsync('live/'+f+'.jpg');t.colorSpace=T.SRGBColorSpace;return t}
 const actors=await get('actors.json'),models={}
+actors.push(['nathan',-3.2,0.559,3.1,0],['sophia',1.4,0.548,3.24,pi])
 // Nathan FBX frames 12..46, left contact to left contact. Convert absolute
 // rest-space deltas into the local rotations of each destination skeleton.
 const raw=await get('motion.json')
@@ -69,7 +70,7 @@ gradient.addColorStop(0,'#281302aa');gradient.addColorStop(.54,'#40221443');grad
 ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
 const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(pad),transparent:true,depthWrite:false})
 function shadow(p,w,d){let a=new T.Mesh(new T.PlaneGeometry(w,d),shade);a.rotation.x=-pi/2;a.position.y=.017;p.add(a);return a}
-const palette=['.24,.34,.14','.06,.15,.32','1.,.73,.56','.51,.29,.12','.06,.06,.08','.08,.09,.09','.12,.11,.16','.39,.12,.07','.07,.13,.2','.29,.41,.24']
+const palette=['.24,.34,.14','.06,.15,.32','1.,.73,.56','.51,.29,.12','.06,.06,.08','.08,.09,.09','.12,.11,.16','.39,.12,.07','.07,.13,.2','.29,.41,.24','.14,.32,.44','.42,.18,.34']
 const crew=actors.map(([k,x,y,z,yaw],i)=>{
  const {bones,g,map}=models[k],root=group(scene),by={},rest={}
  const mat=new T.MeshStandardMaterial({map,roughness:.88})
@@ -100,6 +101,13 @@ const crew=actors.map(([k,x,y,z,yaw],i)=>{
  item(chair,.247*sign,.664,0,.054,.047,.25,undefined,1)}
  for(let j=0;j<5;j++){let leg=group(chair);leg.rotation.y=j*1.2566;item(leg,0,.096,.143,.038,.037,.286,undefined,1);item(leg,0,.054,.288,.045,.057,.042)}
  shadow(chair,1.15,.86)
+ if(i>=10){
+  const desk=group(scene);desk.position.set(x,0,z);desk.rotation.y=yaw
+  item(desk,0,.74,.52,1.35,.05,.68,0xc99c6b,1)
+  item(desk,-.58,.37,.52,.05,.74,.62,0x22201e,1);item(desk,.58,.37,.52,.05,.74,.62,0x22201e,1)
+  item(desk,0,1.04,.64,.58,.34,.03,0x1b1e24,1);item(desk,0,.84,.66,.05,.15,.04,0x1b1e24,1)
+  shadow(desk,1.4,.75)
+ }
  } 
  if([0,1,5,6,8].includes(i)){
  for(const sign of [-1,1])item(by.head,.095*sign,.033,0,.029,.061,.06)
@@ -459,7 +467,7 @@ function renderWorker(u,t,upperPath){
  }
  if(upperPath!==undefined)return
  let v=by.head.getWorldPosition(new V());v.y+=.226;v.project(camera)
- const p=coords[0][i];p[0]=(1+v.x)*50;p[1]=(1-v.y)*50
+ const p=coords[0][i];if(p){p[0]=(1+v.x)*50;p[1]=(1-v.y)*50}
  if(!cam){spots[i].style.left=p[0]+'%';spots[i].style.top=p[1]+'%'}
 }
 const pet=group(scene),fur=0xb97742
