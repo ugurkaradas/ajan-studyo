@@ -588,7 +588,7 @@
       body > nav:not(#mz-rail){display:none !important}
       #mz-brand{position:fixed;top:16px;left:16px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#231f1cef;border:1px solid #ffffff29;box-shadow:0 6px 24px #190e0326;backdrop-filter:blur(16px);color:#fff;font:600 14px/1 Segoe UI,system-ui,sans-serif;cursor:pointer}
       #mz-brand::before{content:'▶';color:#fd8f43;font-size:12px}
-      #mz-rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:35;display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:999px;background:#231f1cef;border:1px solid #ffffff29;box-shadow:0 6px 24px #190e0326;backdrop-filter:blur(16px)}
+      #mz-rail{position:fixed;left:auto !important;right:16px !important;top:50% !important;transform:translateY(-50%) !important;width:auto !important;z-index:35;display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:999px;background:#231f1cef;border:1px solid #ffffff29;box-shadow:0 6px 24px #190e0326;backdrop-filter:blur(16px)}
       #mz-rail button{width:38px;height:38px;padding:0;border-radius:999px;background:transparent;border:none;color:#f1f5f9;display:flex;align-items:center;justify-content:center;cursor:pointer}
       #mz-rail button:hover{background:#ffffff24}
       #mz-rail svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -604,7 +604,7 @@
     brand.onclick = () => document.getElementById('reset')?.click();
     document.body.appendChild(brand);
 
-    const rail = document.createElement('nav');
+    const rail = document.createElement('div');
     rail.id = 'mz-rail';
     const railItems = [
       ['Başlangıç açısı', 'M3 11 12 3 21 11V21H3Z', () => document.getElementById('reset')?.click()],
