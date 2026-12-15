@@ -208,6 +208,7 @@
     volOff: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
     volOn: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
     map: ico('<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>'),
+    grid: ico('<rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/>'),
     fs: ico('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')
   };
 
@@ -268,6 +269,7 @@
       <button class="ultra-btn" id="ultra-tour-btn" title="Otomatik Kamera Turu (T)">${ICONS.video}Tur</button>
       <button class="ultra-btn" id="ultra-audio-btn" title="Ortam Sesi (A)">${ICONS.volOff}Ses</button>
       <button class="ultra-btn active" id="ultra-map-btn" title="Canlı Mini Harita (M)">${ICONS.map}Harita</button>
+      <button class="ultra-btn active" id="ultra-part-btn" title="Birim Bölmeleri">${ICONS.grid}Bölmeler</button>
       <button class="ultra-btn" id="ultra-fs-btn" title="Tam Ekran (F)" style="padding:6px 8px">${ICONS.fs.replace('margin-right:5px','margin-right:0')}</button>
     </div>
   `;
@@ -458,6 +460,14 @@
       else s.workSec++;
     }
   }, 1000);
+
+  // Partitions toggle
+  const partBtn = document.getElementById('ultra-part-btn');
+  partBtn.addEventListener('click', () => {
+    const next = !partBtn.classList.contains('active');
+    partBtn.classList.toggle('active', next);
+    window.liveRoom?.setPartitions?.(next);
+  });
 
   // Fullscreen toggle
   const fsBtn = document.getElementById('ultra-fs-btn');
