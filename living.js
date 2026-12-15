@@ -305,6 +305,8 @@ async function livingRoom() {
             if (p) { [x, z] = p; yaw = a; stand = 1; chairShift = 1 }
             if (['arrive', 'talk', 'leave'].includes(kind)) {
                 talking = true; stand = kind === 'talk' ? 0 : ease(kind === 'arrive' ? unit((1 - f) / .85) : f)
+                const seatIn = 1 - stand
+                x += Math.sin(yaw) * .14 * seatIn; z += Math.cos(yaw) * .14 * seatIn; y += .04 * seatIn
             }
             if (kind === 'talk' && current.type === 'read') read = ease(unit(Math.min(f, 1 - f) * part.d / 1.3))
             if (kind === 'social' && current.type !== 'delivery') {
