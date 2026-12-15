@@ -208,7 +208,7 @@ async function livingRoom() {
         } else if (custom || chat || type === 'browse') {
             turnTo(facing); pause = time
             step('social', duration, { p: last, a: angle })
-        } else { turnTo(-pi / 2); step('drink', 6, { p: last, a: angle }) }
+        } else { turnTo(-pi / 2); step('drink', 10, { p: last, a: angle }) }
         follow(out.slice(0, -1).reverse().concat([[x, z]])); turnTo(yaw)
         if (!custom?.standing) step('sit', 1.48)
         return { steps, time, i, begin: elapsed, pause, type, slot, size }
@@ -341,9 +341,15 @@ async function livingRoom() {
                 transfer = ease(unit(v / .33)) * ease(unit((1 - v) / .54))
             }
             if (kind === 'drink') {
-                reach = ease(unit(f * 6)) * ease(unit((1 - f) * 6))
-                sip = ease(unit((f - .26) * 5)) * ease(unit((.77 - f) * 5))
-                take = f > .166 && f < .834
+                // 0..0.22: grab cup & fill at machine; 0.22..0.82: sit on bar stool & sip; 0.82..1: rise & return cup
+                reach = ease(unit(f * 8)) * ease(unit((1 - f) * 8))
+                take = f > .1 && f < .9
+                const stoolSit = ease(unit((f - .22) * 10)) * ease(unit((.84 - f) * 10))
+                stand = 1 - .72 * stoolSit
+                y += .18 * stoolSit
+                const sip1 = ease(unit((f - .34) * 10)) * ease(unit((.54 - f) * 10))
+                const sip2 = ease(unit((f - .60) * 10)) * ease(unit((.78 - f) * 10))
+                sip = Math.max(sip1, sip2)
             }
         }
         chair.position.x = u.x + .633 * chairShift * cos(u.yaw)
