@@ -576,41 +576,69 @@
   drawer.className = 'hidden';
   document.body.appendChild(drawer);
 
-  let activeAgent = -1, activeTab = 'tasks';
+  const IS_MERKEZ = location.pathname.startsWith('/merkez');
+  let activeAgent = -1, activeCustom = null, activeTab = 'tasks';
   const fmtSec = (s) => `${Math.floor(s / 60)}dk ${s % 60}sn`;
 
+  if (IS_MERKEZ) {
+    minimap.classList.add('hidden');
+    fab.style.display = 'none';
+    const mzStyle = document.createElement('style');
+    mzStyle.textContent = `.pin.person[data-ultra-role]::after{content:" (" attr(data-ultra-role) ")";opacity:.8;font-weight:400;margin-left:3px} aside.mz-anchored{width:310px !important;max-height:360px !important;z-index:40 !important} aside.mz-anchored .mz-white{background:#fff !important;color:#111 !important;font-weight:600;text-align:center !important}`;
+    document.head.appendChild(mzStyle);
+    setInterval(() => {
+      document.querySelectorAll('.pin.person').forEach(p => {
+        if (p.title && p.dataset.ultraRole !== p.title) p.dataset.ultraRole = p.title;
+      });
+    }, 600);
+  }
+
   function renderDrawer() {
-    if (activeAgent < 0) return;
-    const i = activeAgent;
+    if (activeAgent < 0 && !activeCustom) return;
+    const isCustom = !!activeCustom;
+    const i = isCustom ? activeCustom.id : activeAgent;
     const names = getNames(), roles = getRoles(), portraits = window.officeData?.portraits || [];
-    const [dept, deptCol] = DEPTS[i] || ['Genel', '#94a3b8'];
-    const st = window.liveRoom?.status?.(i) || 'Çalışıyor';
+    const name = isCustom ? activeCustom.name : names[i];
+    const role = isCustom ? activeCustom.role : roles[i];
+    const [dept, deptCol] = isCustom ? [activeCustom.dept || 'Merkez', '#38bdf8'] : (DEPTS[i] || ['Genel', '#94a3b8']);
+    const st = isCustom ? (activeCustom.status || 'Çalışma yerinde') : (window.liveRoom?.status?.(i) || 'Çalışıyor');
     const stats = agentStats[i] || { workSec: 0, breakSec: 0 };
+    const chatKey = isCustom ? 'mz_' + name : i;
 
     const tabIco = (d) => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     let bodyHtml = '', formHtml = '';
 
     if (activeTab === 'tasks') {
-      const allJobs = window.officeData?.getJobs?.() || [];
-      const mine = allJobs.filter(j => Number(j.agent) === i);
-      bodyHtml = mine.length ? mine.map(j => `
-        <div class="uad-card">
-          <div style="font-weight:600;color:#fff">${j.title || 'Görev'}</div>
-          <div style="font-size:11px;color:#94a3b8;margin-top:3px">${j.project || 'Genel'} · ${['Bekliyor','Çalışılıyor','Onay bekliyor','Tamamlandı'][j.state] || 'Aktif'}</div>
-        </div>
-      `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Bu ajana atanmış görev yok.</div>';
-      formHtml = `<form class="uad-form" id="uad-task-form"><input placeholder="${names[i]} için yeni görev…" required><button type="submit">Ekle</button></form>`;
+      if (IS_MERKEZ) {
+        let mzJobs = [];
+        try { mzJobs = JSON.parse(localStorage.getItem('merkez.v1') || '[]'); } catch {}
+        const mine = mzJobs.filter(j => Array.isArray(j.parts) && j.parts.some(k => k.id === i));
+        bodyHtml = mine.length ? mine.map(j => {
+          const part = j.parts.find(k => k.id === i);
+          return `<div class="uad-card"><div style="font-weight:600;color:#fff">${j.title}</div><div style="font-size:11px;color:#94a3b8;margin-top:3px">${part?.done ? 'Tamamlandı' : 'Devam ediyor'}</div></div>`;
+        }).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Bu ajana atanmış görev yok.</div>';
+      } else {
+        const allJobs = window.officeData?.getJobs?.() || [];
+        const mine = allJobs.filter(j => Number(j.agent) === i);
+        bodyHtml = mine.length ? mine.map(j => `
+          <div class="uad-card">
+            <div style="font-weight:600;color:#fff">${j.title || 'Görev'}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:3px">${j.project || 'Genel'} · ${['Bekliyor','Çalışılıyor','Onay bekliyor','Tamamlandı'][j.state] || 'Aktif'}</div>
+          </div>
+        `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Bu ajana atanmış görev yok.</div>';
+      }
+      formHtml = `<form class="uad-form" id="uad-task-form"><input placeholder="${name} için yeni görev…" required><button type="submit">Ekle</button></form>`;
     } else if (activeTab === 'chat') {
-      const msgs = chatStore[i] || [];
+      const msgs = chatStore[chatKey] || [];
       bodyHtml = msgs.length ? msgs.map(m => `
         <div class="uad-card">
           <div style="display:flex;justify-content:space-between;font-size:11px;color:#38bdf8;font-weight:600"><span>${m.from}</span><span style="color:#64748b">${m.time}</span></div>
           <div style="margin-top:4px;color:#e2e8f0">${m.text}</div>
         </div>
       `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Henüz takım içi konuşma yok.</div>';
-      formHtml = `<form class="uad-form" id="uad-chat-form"><input placeholder="${names[i]}’a takım notu yaz…" required><button type="submit">Gönder</button></form>`;
+      formHtml = `<form class="uad-form" id="uad-chat-form"><input placeholder="${name}’a takım notu yaz…" required><button type="submit">Gönder</button></form>`;
     } else {
-      const logs = activityLog[i] || [];
+      const logs = (!isCustom && activityLog[i]) ? activityLog[i] : [{ time: new Date().toTimeString().slice(0, 5), text: `${name} • ${st}` }];
       bodyHtml = logs.map(l => `
         <div class="uad-card" style="display:flex;justify-content:space-between;align-items:center">
           <span>${l.text}</span><span style="font-size:11px;color:#64748b">${l.time}</span>
@@ -618,16 +646,19 @@
       `).join('');
     }
 
-    const peers = DEPTS.map((d, idx) => d[0] === dept && idx !== i ? idx : -1).filter(idx => idx >= 0);
+    const peers = isCustom ? [] : DEPTS.map((d, idx) => d[0] === dept && idx !== i ? idx : -1).filter(idx => idx >= 0);
     const peersHtml = peers.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid rgba(255,255,255,.08);align-items:center"><span style="font-size:10.5px;color:#94a3b8;margin-right:4px">Birim:</span>${peers.map(p => `<button class="uad-peer" data-peer="${p}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;border-radius:999px;padding:3px 9px;font:500 11px/1.2 system-ui,sans-serif;cursor:pointer">${names[p]}</button>`).join('')}</div>` : '';
+    const avatarHtml = (!isCustom && portraits[i])
+      ? `<img class="uad-avatar" src="${portraits[i]}" alt="${name}">`
+      : `<div class="uad-avatar" style="display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);font:700 17px/1 system-ui,sans-serif;color:#fff">${(name || '?')[0]}</div>`;
 
     drawer.innerHTML = `
       <div class="uad-head">
-        <img class="uad-avatar" src="${portraits[i] || ''}" alt="${names[i]}">
+        ${avatarHtml}
         <div class="uad-meta">
-          <div class="uad-name">${names[i]} <span class="uad-dept" style="color:${deptCol}">${dept}</span></div>
-          <div class="uad-role">${roles[i]}</div>
-          <div class="uad-stats"><span>Durum: <b style="color:#fff">${st}</b></span><span>Çalışma: ${fmtSec(stats.workSec)}</span></div>
+          <div class="uad-name">${name} <span class="uad-dept" style="color:${deptCol}">${dept}</span></div>
+          <div class="uad-role">${role}</div>
+          <div class="uad-stats"><span>Durum: <b style="color:#fff">${st}</b></span>${isCustom ? '' : `<span>Çalışma: ${fmtSec(stats.workSec)}</span>`}</div>
         </div>
         <button class="uad-close" id="uad-close" title="Kapat">✕</button>
       </div>
@@ -641,17 +672,24 @@
       ${formHtml}
     `;
 
-    drawer.querySelector('#uad-close').onclick = () => { drawer.classList.add('hidden'); activeAgent = -1; };
+    drawer.querySelector('#uad-close').onclick = () => { drawer.classList.add('hidden'); activeAgent = -1; activeCustom = null; };
     drawer.querySelectorAll('.uad-peer').forEach(b => b.onclick = () => window.openAgentDrawer(Number(b.dataset.peer)));
     drawer.querySelectorAll('.uad-tab').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderDrawer(); });
     drawer.querySelector('#uad-task-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = e.target.querySelector('input');
       const title = inp.value.trim();
-      if (!title || !window.officeData?.getJobs) return;
-      window.officeData.getJobs().unshift({ id: crypto.randomUUID(), agent: i, project: dept, lang: 'TR', title, state: 1 });
-      window.officeData.saveJobs?.();
-      activityLog[i].unshift({ time: new Date().toTimeString().slice(0, 5), text: `Yeni görev: ${title}` });
+      if (!title) return;
+      if (IS_MERKEZ) {
+        let mzJobs = [];
+        try { mzJobs = JSON.parse(localStorage.getItem('merkez.v1') || '[]'); } catch {}
+        mzJobs.unshift({ title, parts: [{ id: i, done: false }] });
+        localStorage.setItem('merkez.v1', JSON.stringify(mzJobs));
+      } else if (window.officeData?.getJobs) {
+        window.officeData.getJobs().unshift({ id: crypto.randomUUID(), agent: i, project: dept, lang: 'TR', title, state: 1 });
+        window.officeData.saveJobs?.();
+        activityLog[i].unshift({ time: new Date().toTimeString().slice(0, 5), text: `Yeni görev: ${title}` });
+      }
       renderDrawer();
     });
     drawer.querySelector('#uad-chat-form')?.addEventListener('submit', (e) => {
@@ -659,39 +697,78 @@
       const inp = e.target.querySelector('input');
       const text = inp.value.trim();
       if (!text) return;
-      chatStore[i] = chatStore[i] || [];
-      chatStore[i].unshift({ from: 'Kaan (Müdür)', text, time: new Date().toTimeString().slice(0, 5) });
+      chatStore[chatKey] = chatStore[chatKey] || [];
+      chatStore[chatKey].unshift({ from: 'Kaan (Müdür)', text, time: new Date().toTimeString().slice(0, 5) });
       saveChats();
       renderDrawer();
     });
   }
 
-  window.openAgentDrawer = (idx) => {
-    activeAgent = idx;
+  window.openAgentDrawer = (idxOrObj) => {
+    if (typeof idxOrObj === 'object' && idxOrObj) {
+      activeCustom = idxOrObj;
+      activeAgent = idxOrObj.id ?? 0;
+    } else {
+      activeCustom = null;
+      activeAgent = Number(idxOrObj);
+    }
     activeTab = 'tasks';
     drawer.classList.remove('hidden');
     drawer.style.left = '';
     drawer.style.top = '18px';
-    drawer.style.right = '68px';
+    drawer.style.right = IS_MERKEZ ? '18px' : '68px';
     drawer.style.bottom = '18px';
     drawer.style.maxHeight = '';
     renderDrawer();
   };
 
-  // Open Agent Detail Drawer directly when clicking any agent's .spot or Merkez badge
+  // Open Agent Detail Drawer directly when clicking any agent's .spot (/) or .pin.person (/merkez)
   document.addEventListener('click', (e) => {
     const spot = e.target.closest?.('.spot');
     if (spot) {
       const spots = [...document.querySelectorAll('.spot')];
       const idx = spots.indexOf(spot);
-      if (idx >= 0) window.openAgentDrawer(idx, spot);
+      if (idx >= 0) window.openAgentDrawer(idx);
       return;
     }
-    const btn = e.target.closest?.('button, .tag, .label, [data-agent]');
-    if (btn && !btn.closest('#ultra-dock, #ultra-agent-drawer, #ultra-minimap')) {
-      const txt = btn.textContent.trim();
-      const idx = getNames().findIndex(n => txt === n || txt.startsWith(n + ' ') || txt.includes('· ' + n));
-      if (idx >= 0) window.openAgentDrawer(idx, btn);
+    if (IS_MERKEZ) {
+      const navBtn = e.target.closest?.('nav button');
+      if (navBtn) {
+        const aside = document.querySelector('aside');
+        if (aside) { aside.classList.remove('mz-anchored'); aside.style.left = ''; aside.style.top = ''; aside.style.right = ''; }
+        return;
+      }
+      const pin = e.target.closest?.('.pin.person');
+      if (pin) {
+        const pins = [...document.querySelectorAll('.pin.person')];
+        const idx = pins.indexOf(pin);
+        const rect = pin.getBoundingClientRect();
+        const name = pin.textContent.trim();
+        const role = pin.title || '';
+        setTimeout(() => {
+          const aside = document.querySelector('aside');
+          let dept = 'Merkez', status = 'Çalışma yerinde';
+          if (aside && !aside.hidden) {
+            const pTxt = aside.querySelector('p')?.textContent || '';
+            if (pTxt.includes('·')) dept = pTxt.split('·')[0].trim();
+            status = aside.querySelector('small')?.textContent?.trim() || status;
+            const left = Math.max(14, Math.min(window.innerWidth - 720, rect.left - 110));
+            const top = Math.max(72, Math.min(window.innerHeight - 320, rect.bottom + 14));
+            aside.classList.add('mz-anchored');
+            aside.style.left = `${left}px`;
+            aside.style.top = `${top}px`;
+            aside.style.right = 'auto';
+            if (!aside.querySelector('.mz-white')) {
+              const give = document.createElement('button');
+              give.className = 'mz-white';
+              give.textContent = 'Kaan’a iş ver';
+              give.onclick = () => { const inp = document.querySelector('form input'); if (inp) { inp.focus(); inp.placeholder = `${name} için iş yaz…`; } };
+              aside.appendChild(give);
+            }
+          }
+          window.openAgentDrawer({ id: idx, name, role, dept, status });
+        }, 0);
+      }
     }
   });
 
