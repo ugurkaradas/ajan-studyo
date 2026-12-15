@@ -637,6 +637,10 @@
     }, 600);
   }
 
+  const aiResults = {};
+  let aiStatus = { hermes: false, comfy: null };
+  fetch('/status').then(r => r.json()).then(s => { aiStatus = s; }).catch(() => {});
+
   function renderDrawer() {
     if (activeAgent < 0 && !activeCustom) return;
     const isCustom = !!activeCustom;
@@ -681,6 +685,20 @@
         </div>
       `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Henüz takım içi konuşma yok.</div>';
       formHtml = `<form class="uad-form" id="uad-chat-form"><input placeholder="${name}’a takım notu yaz…" required><button type="submit">Gönder</button></form>`;
+    } else if (activeTab === 'ai') {
+      const res = aiResults[chatKey] || {};
+      const stLine = `Hermes: ${aiStatus.hermes ? 'Aktif' : 'Yok'} · ComfyUI: ${aiStatus.comfy ? aiStatus.comfy : 'Kapalı'}`;
+      bodyHtml = `
+        <div class="uad-card" style="font-size:11px;color:#94a3b8;display:flex;justify-content:space-between"><span>AI Üretim Motoru</span><b style="color:#10b981">${stLine}</b></div>
+        <textarea id="uad-ai-prompt" rows="3" placeholder="${name} (${role}) için metin taslağı veya görsel promptu yaz…" style="width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;color:#fff;font:inherit;resize:vertical;outline:none">${res.prompt || ''}</textarea>
+        <div style="display:flex;gap:6px">
+          <button type="button" id="uad-hermes-btn" style="flex:1;background:#f97316;color:#fff;border:none;border-radius:10px;padding:8px 10px;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer">Hermes Taslak</button>
+          <button type="button" id="uad-comfy-btn" style="flex:1;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.5);color:#fff;border-radius:10px;padding:8px 10px;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer">ComfyUI Görsel</button>
+        </div>
+        <div id="uad-ai-msg" style="font-size:11.5px;color:#cbd5e1">${res.msg || ''}</div>
+        ${res.text ? `<div class="uad-card" style="white-space:pre-wrap;font-size:12px;color:#f1f5f9;max-height:220px;overflow:auto">${res.text.replace(/</g,'&lt;')}</div>` : ''}
+        ${res.img ? `<img src="${res.img}" alt="ComfyUI Çıktı" style="width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.14);cursor:pointer" onclick="window.open(this.src,'_blank')">` : ''}
+      `;
     } else {
       const logs = (!isCustom && activityLog[i]) ? activityLog[i] : [{ time: new Date().toTimeString().slice(0, 5), text: `${name} • ${st}` }];
       bodyHtml = logs.map(l => `
@@ -709,7 +727,8 @@
       ${peersHtml}
       <div class="uad-tabs">
         <button class="uad-tab ${activeTab==='tasks'?'active':''}" data-tab="tasks">${tabIco('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}Görevler</button>
-        <button class="uad-tab ${activeTab==='chat'?'active':''}" data-tab="chat">${tabIco('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Konuşmalar</button>
+        <button class="uad-tab ${activeTab==='chat'?'active':''}" data-tab="chat">${tabIco('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Konuşma</button>
+        <button class="uad-tab ${activeTab==='ai'?'active':''}" data-tab="ai">${tabIco('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>')}AI Üretim</button>
         <button class="uad-tab ${activeTab==='history'?'active':''}" data-tab="history">${tabIco('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')}Geçmiş</button>
       </div>
       <div class="uad-body">${bodyHtml}</div>
@@ -746,6 +765,43 @@
       saveChats();
       renderDrawer();
     });
+    const runAI = async (mode) => {
+      const promptEl = drawer.querySelector('#uad-ai-prompt');
+      const msgEl = drawer.querySelector('#uad-ai-msg');
+      const prompt = promptEl?.value?.trim();
+      if (!prompt) { if (msgEl) msgEl.textContent = 'Lütfen bir görev veya görsel açıklaması yaz.'; return; }
+      aiResults[chatKey] = { ...(aiResults[chatKey] || {}), prompt, msg: mode === 'draft' ? 'Hermes taslak üretiyor…' : 'ComfyUI görsel üretiyor…' };
+      renderDrawer();
+      try {
+        const payload = mode === 'draft' ? `${name} (${dept} / ${role}) olarak yanıtla: ${prompt}` : prompt;
+        const r = await fetch('/produce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, text: payload }) });
+        const data = await r.json();
+        if (!r.ok || data.error) throw Error(data.error || 'Üretim başarısız');
+        if (mode === 'draft') {
+          aiResults[chatKey] = { ...aiResults[chatKey], text: data.text, msg: 'Hermes taslağı hazır.' };
+          renderDrawer();
+        } else if (data.id) {
+          const id = data.id;
+          for (let tries = 0; tries < 40; tries++) {
+            await new Promise(ok => setTimeout(ok, 1500));
+            const cr = await fetch('/produce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'check', id }) });
+            const cdata = await cr.json();
+            if (cdata.error) throw Error(cdata.error);
+            if (cdata.url) {
+              aiResults[chatKey] = { ...aiResults[chatKey], img: cdata.url, msg: 'ComfyUI görseli hazır.' };
+              renderDrawer();
+              return;
+            }
+          }
+          throw Error('Görsel üretimi zaman aşımına uğradı.');
+        }
+      } catch (err) {
+        aiResults[chatKey] = { ...(aiResults[chatKey] || {}), msg: 'Hata: ' + err.message };
+        renderDrawer();
+      }
+    };
+    drawer.querySelector('#uad-hermes-btn')?.addEventListener('click', () => runAI('draft'));
+    drawer.querySelector('#uad-comfy-btn')?.addEventListener('click', () => runAI('image'));
   }
 
   window.openAgentDrawer = (idxOrObj) => {

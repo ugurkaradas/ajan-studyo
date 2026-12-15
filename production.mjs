@@ -25,7 +25,7 @@ async function draft(text){
  p.stdout.setEncoding('utf8').on('data',s=>out+=s)
  p.stderr.resume();p.on('error',()=>reject(Error('Hermes başlatılamadı')))
  p.on('close',c=>c===0&&out.trim()?resolve({text:out.trim().slice(-16000)}):reject(Error('Hermes yanıt vermedi. Model bağlantısını kontrol et.')))
- p.stdin.on('error',()=>{});p.stdin.end('You are a YouTube studio editor. Return only a finished editorial draft in the requested language. Do not use tools. Brief: '+text)
+ p.stdin.on('error',()=>{});p.stdin.end('Sen çok yönlü bir teknoloji, SaaS (E-Ticaret, ERP, CRM), sosyal medya, YouTube ve finans şirketinin uzman ajanısın. İstenen dilde (varsayılan Türkçe), net, uygulanabilir ve profesyonel bir taslak/yanıt üret. Araç kullanma. Görev: '+text)
  })}finally{busy=false}
 }
 export async function produce(req,res,online){
