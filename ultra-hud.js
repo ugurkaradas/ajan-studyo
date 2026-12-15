@@ -14,17 +14,12 @@
   const getNames = () => window.officeData?.names || FALLBACK_NAMES;
   const getRoles = () => window.officeData?.roles || FALLBACK_ROLES;
 
-  let activeDept = 'all';
   function updateSpotLabels() {
     const roles = getRoles();
     document.querySelectorAll('.spot').forEach((el, idx) => {
       if (roles[idx] && el.dataset.ultraRole !== roles[idx]) el.dataset.ultraRole = roles[idx];
       const st = window.liveRoom?.status?.(idx) || 'Çalışıyor';
       if (el.dataset.ultraCloud !== st) el.dataset.ultraCloud = st;
-      const dName = DEPTS[idx]?.[0] || '';
-      const inDept = activeDept === 'all' || dName === activeDept;
-      el.classList.toggle('ultra-dimmed', !inDept);
-      el.classList.toggle('ultra-dept-active', activeDept !== 'all' && inDept);
     });
   }
   const spotStyle = document.createElement('style');
@@ -52,11 +47,6 @@
     #panel .task .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
     #panel .task .bar > div{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
     #panel .task .bar button{width:auto !important;flex:0 0 auto;padding:6px 12px}
-    .spot.ultra-dimmed{opacity:.22 !important;transition:opacity .2s ease}
-    .spot.ultra-dept-active{box-shadow:0 0 0 1.5px rgba(56,189,248,.65),0 6px 18px rgba(0,0,0,.35)}
-    .ultra-zone-plaque{position:absolute;transform:translate(-50%,-50%);z-index:12;background:rgba(15,23,42,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:4px 9px;color:#e2e8f0;font:600 10.5px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.28);transition:all .16s ease}
-    .ultra-zone-plaque:hover{background:rgba(30,41,59,.92);color:#fff}
-    .ultra-zone-plaque.active{background:rgba(15,23,42,.95);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.4)}
   `;
   document.head.appendChild(spotStyle);
   updateSpotLabels();
@@ -209,34 +199,6 @@
     fs: ico('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')
   };
 
-  // Desk-Zone Plaques inside .map (anchored to physical desk clusters)
-  const mapEl = document.querySelector('.map');
-  if (mapEl) {
-    const ZONES = [
-      ['Medya & İçerik', '39%', '62%', '#ec4899', 'Medya & Stüdyo', 'dept_media'],
-      ['Yazılım · SaaS · ERP', '63%', '84%', '#38bdf8', 'Yazılım & SaaS', 'dept_tech'],
-      ['Satış & Finans', '79%', '84%', '#10b981', 'Satış & Finans', 'dept_sales']
-    ];
-    const plaques = ZONES.map(([label, left, top, col, dept, cam]) => {
-      const b = document.createElement('button');
-      b.className = 'ultra-zone-plaque';
-      b.textContent = label;
-      b.style.left = left;
-      b.style.top = top;
-      b.style.borderLeft = `3px solid ${col}`;
-      b.onclick = (e) => {
-        e.stopPropagation();
-        const same = activeDept === dept;
-        activeDept = same ? 'all' : dept;
-        plaques.forEach(p => p.classList.toggle('active', !same && p === b));
-        updateSpotLabels();
-        window.liveRoom?.setCameraPreset?.(same ? 'overview' : cam);
-      };
-      mapEl.appendChild(b);
-      return b;
-    });
-  }
-
   // Build Toggle Button & Dock Popover
   const fab = document.createElement('button');
   fab.id = 'ultra-toggle-fab';
@@ -377,8 +339,6 @@
       else if (/Mola|Kahve|Yürüyor|Kalkıyor|Oturuyor|sohbet|okuyor|Teras|Dinlenme/i.test(st)) col = COLORS.break;
       else working++;
 
-      const inDept = activeDept === 'all' || (DEPTS[a.i]?.[0] === activeDept);
-      ctx.globalAlpha = inDept ? 1 : 0.25;
       ctx.beginPath();
       ctx.arc(px, py, 5, 0, Math.PI * 2);
       ctx.fillStyle = col;
@@ -391,7 +351,6 @@
       ctx.font = '9px system-ui, sans-serif';
       ctx.fillText(getNames()[a.i] || `#${a.i}`, px + 7, py + 3);
     }
-    ctx.globalAlpha = 1;
     statsEl.textContent = `${working}/${list.length} Aktif`;
   }
   // Quick actions: random coffee break & meeting toggle
