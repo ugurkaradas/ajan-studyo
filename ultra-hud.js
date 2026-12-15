@@ -666,10 +666,26 @@
     });
   }
 
-  window.openAgentDrawer = (idx) => {
+  window.openAgentDrawer = (idx, anchorEl) => {
     activeAgent = idx;
     activeTab = 'tasks';
     drawer.classList.remove('hidden');
+    if (anchorEl) {
+      const r = anchorEl.getBoundingClientRect();
+      const left = Math.max(14, Math.min(window.innerWidth - 374, r.left - 120));
+      const top = Math.max(14, Math.min(window.innerHeight - 440, r.bottom + 12));
+      drawer.style.left = `${left}px`;
+      drawer.style.top = `${top}px`;
+      drawer.style.right = 'auto';
+      drawer.style.bottom = 'auto';
+      drawer.style.maxHeight = '420px';
+    } else {
+      drawer.style.left = '';
+      drawer.style.top = '18px';
+      drawer.style.right = '68px';
+      drawer.style.bottom = '18px';
+      drawer.style.maxHeight = '';
+    }
     renderDrawer();
   };
 
@@ -679,14 +695,14 @@
     if (spot) {
       const spots = [...document.querySelectorAll('.spot')];
       const idx = spots.indexOf(spot);
-      if (idx >= 0) window.openAgentDrawer(idx);
+      if (idx >= 0) window.openAgentDrawer(idx, spot);
       return;
     }
     const btn = e.target.closest?.('button, .tag, .label, [data-agent]');
     if (btn && !btn.closest('#ultra-dock, #ultra-agent-drawer, #ultra-minimap')) {
       const txt = btn.textContent.trim();
       const idx = getNames().findIndex(n => txt === n || txt.startsWith(n + ' ') || txt.includes('· ' + n));
-      if (idx >= 0) window.openAgentDrawer(idx);
+      if (idx >= 0) window.openAgentDrawer(idx, btn);
     }
   });
 
