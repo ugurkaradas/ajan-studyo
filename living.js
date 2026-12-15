@@ -686,7 +686,11 @@ const camPresets={
  overview:{pos:[6.31,8.06,12.6],look:[0,.821,0],zoom:1},
  meeting:{pos:[2.4,5.8,8.5],look:[-1.2,.85,1.2],zoom:1.45},
  lounge:{pos:[-5.5,6.4,9.8],look:[-2.2,.8,2.1],zoom:1.35},
- wide:{pos:[7.5,9.5,14.5],look:[0,.75,0],zoom:.88}
+ wide:{pos:[7.5,9.5,14.5],look:[0,.75,0],zoom:.88},
+ dept_mgmt:{pos:[2.4,5.8,8.5],look:[-1.2,.85,1.2],zoom:1.35},
+ dept_tech:{pos:[4.8,6.5,10.2],look:[1.8,.82,1.6],zoom:1.4},
+ dept_media:{pos:[3.5,6.4,9.8],look:[-.2,.85,-.2],zoom:1.35},
+ dept_sales:{pos:[5.4,6.4,10.8],look:[2.6,.8,2.2],zoom:1.45}
 }
 function setCameraPreset(name){
  const p=camPresets[name]||camPresets.overview

@@ -14,12 +14,17 @@
   const getNames = () => window.officeData?.names || FALLBACK_NAMES;
   const getRoles = () => window.officeData?.roles || FALLBACK_ROLES;
 
+  let activeDept = 'all';
   function updateSpotLabels() {
     const roles = getRoles();
     document.querySelectorAll('.spot').forEach((el, idx) => {
       if (roles[idx] && el.dataset.ultraRole !== roles[idx]) el.dataset.ultraRole = roles[idx];
       const st = window.liveRoom?.status?.(idx) || 'Çalışıyor';
       if (el.dataset.ultraCloud !== st) el.dataset.ultraCloud = st;
+      const dName = DEPTS[idx]?.[0] || '';
+      const inDept = activeDept === 'all' || dName === activeDept;
+      el.classList.toggle('ultra-dimmed', !inDept);
+      el.classList.toggle('ultra-dept-active', activeDept !== 'all' && inDept);
     });
   }
   const spotStyle = document.createElement('style');
@@ -47,6 +52,13 @@
     #panel .task .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
     #panel .task .bar > div{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
     #panel .task .bar button{width:auto !important;flex:0 0 auto;padding:6px 12px}
+    .spot.ultra-dimmed{opacity:.22 !important;transition:opacity .2s ease}
+    .spot.ultra-dept-active{box-shadow:0 0 0 1.5px rgba(56,189,248,.65),0 6px 18px rgba(0,0,0,.35)}
+    #ultra-dept-bar{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:905;display:flex;align-items:center;gap:4px;padding:5px 8px;border-radius:999px;background:rgba(14,17,24,.82);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.4);font:500 11.5px/1 system-ui,-apple-system,sans-serif;user-select:none}
+    .udb-btn{background:transparent;border:1px solid transparent;color:#cbd5e1;padding:6px 11px;border-radius:999px;cursor:pointer;font:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .16s ease}
+    .udb-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+    .udb-btn.active{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff}
+    .udb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
   `;
   document.head.appendChild(spotStyle);
   updateSpotLabels();
@@ -199,6 +211,30 @@
     fs: ico('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')
   };
 
+  // Top-center Birim / Departman Bar
+  const deptBar = document.createElement('div');
+  deptBar.id = 'ultra-dept-bar';
+  const DEPT_TABS = [
+    ['all', 'Tümü (10)', '#94a3b8', 'overview'],
+    ['Yönetim', 'Yönetim (1)', '#f59e0b', 'dept_mgmt'],
+    ['Yazılım & SaaS', 'Yazılım & SaaS (3)', '#38bdf8', 'dept_tech'],
+    ['Medya & Stüdyo', 'Medya & Stüdyo (4)', '#ec4899', 'dept_media'],
+    ['Satış & Finans', 'Satış & Finans (2)', '#10b981', 'dept_sales']
+  ];
+  deptBar.innerHTML = DEPT_TABS.map(([id, label, col, cam], idx) =>
+    `<button class="udb-btn ${idx === 0 ? 'active' : ''}" data-dept="${id}" data-cam="${cam}">${id !== 'all' ? `<span class="udb-dot" style="background:${col}"></span>` : ''}${label}</button>`
+  ).join('');
+  document.body.appendChild(deptBar);
+  deptBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.udb-btn');
+    if (!btn) return;
+    activeDept = btn.dataset.dept;
+    deptBar.querySelectorAll('.udb-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateSpotLabels();
+    window.liveRoom?.setCameraPreset?.(btn.dataset.cam);
+  });
+
   // Build Toggle Button & Dock Popover
   const fab = document.createElement('button');
   fab.id = 'ultra-toggle-fab';
@@ -339,6 +375,8 @@
       else if (/Mola|Kahve|Yürüyor|Kalkıyor|Oturuyor|sohbet|okuyor|Teras|Dinlenme/i.test(st)) col = COLORS.break;
       else working++;
 
+      const inDept = activeDept === 'all' || (DEPTS[a.i]?.[0] === activeDept);
+      ctx.globalAlpha = inDept ? 1 : 0.25;
       ctx.beginPath();
       ctx.arc(px, py, 5, 0, Math.PI * 2);
       ctx.fillStyle = col;
@@ -351,6 +389,7 @@
       ctx.font = '9px system-ui, sans-serif';
       ctx.fillText(getNames()[a.i] || `#${a.i}`, px + 7, py + 3);
     }
+    ctx.globalAlpha = 1;
     statsEl.textContent = `${working}/${list.length} Aktif`;
   }
   // Quick actions: random coffee break & meeting toggle
@@ -595,6 +634,9 @@
       `).join('');
     }
 
+    const peers = DEPTS.map((d, idx) => d[0] === dept && idx !== i ? idx : -1).filter(idx => idx >= 0);
+    const peersHtml = peers.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid rgba(255,255,255,.08);align-items:center"><span style="font-size:10.5px;color:#94a3b8;margin-right:4px">Birim:</span>${peers.map(p => `<button class="uad-peer" data-peer="${p}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;border-radius:999px;padding:3px 9px;font:500 11px/1.2 system-ui,sans-serif;cursor:pointer">${names[p]}</button>`).join('')}</div>` : '';
+
     drawer.innerHTML = `
       <div class="uad-head">
         <img class="uad-avatar" src="${portraits[i] || ''}" alt="${names[i]}">
@@ -605,6 +647,7 @@
         </div>
         <button class="uad-close" id="uad-close" title="Kapat">✕</button>
       </div>
+      ${peersHtml}
       <div class="uad-tabs">
         <button class="uad-tab ${activeTab==='tasks'?'active':''}" data-tab="tasks">${tabIco('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}Görevler</button>
         <button class="uad-tab ${activeTab==='chat'?'active':''}" data-tab="chat">${tabIco('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Konuşmalar</button>
@@ -615,6 +658,7 @@
     `;
 
     drawer.querySelector('#uad-close').onclick = () => { drawer.classList.add('hidden'); activeAgent = -1; };
+    drawer.querySelectorAll('.uad-peer').forEach(b => b.onclick = () => window.openAgentDrawer(Number(b.dataset.peer)));
     drawer.querySelectorAll('.uad-tab').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderDrawer(); });
     drawer.querySelector('#uad-task-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
