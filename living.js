@@ -9,6 +9,7 @@ const scene=new T.Scene(),w=11.15,h=w*9/16,camera=new T.OrthographicCamera(-w/2,
 camera.position.set(6.31,8.06,12.6);camera.lookAt(0,.821,0);camera.updateMatrixWorld()
 const get=async(f,m='json')=>{const r=await fetch('live/'+f);if(!r.ok)throw Error(f);return r[m]()},tex=async f=>{let t=await new T.TextureLoader().loadAsync('live/'+f+'.jpg');t.colorSpace=T.SRGBColorSpace;return t}
 const actors=await get('actors.json'),models={}
+actors.push(['nathan',-3.2,0.559,3.1,0],['sophia',1.4,0.548,3.24,pi])
 // Nathan FBX frames 12..46, left contact to left contact. Convert absolute
 // rest-space deltas into the local rotations of each destination skeleton.
 const raw=await get('motion.json')
@@ -100,6 +101,13 @@ const crew=actors.map(([k,x,y,z,yaw],i)=>{
  item(chair,.247*sign,.664,0,.054,.047,.25,undefined,1)}
  for(let j=0;j<5;j++){let leg=group(chair);leg.rotation.y=j*1.2566;item(leg,0,.096,.143,.038,.037,.286,undefined,1);item(leg,0,.054,.288,.045,.057,.042)}
  shadow(chair,1.15,.86)
+ if(i>=10){
+  const desk=group(scene);desk.position.set(x,0,z);desk.rotation.y=yaw
+  item(desk,0,.74,.52,1.35,.05,.68,0xc99c6b,1)
+  item(desk,-.58,.37,.52,.05,.74,.62,0x22201e,1);item(desk,.58,.37,.52,.05,.74,.62,0x22201e,1)
+  item(desk,0,1.04,.64,.58,.34,.03,0x1b1e24,1);item(desk,0,.84,.66,.05,.15,.04,0x1b1e24,1)
+  shadow(desk,1.4,.75)
+ }
  } 
  if([0,1,5,6,8].includes(i)){
  for(const sign of [-1,1])item(by.head,.095*sign,.033,0,.029,.061,.06)
