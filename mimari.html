@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajan Ofisi • Mimari HQ</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0e14;color:#f1f5f9;font:400 13px/1.4 system-ui,-apple-system,sans-serif;user-select:none}
+  #scene-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  #scene-canvas:active{cursor:grabbing}
+  #labels-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+
+  .glass-pill{background:rgba(14,17,24,.82);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+
+  /* Top-left Brand */
+  #brand-bar{position:fixed;top:16px;left:16px;z-index:30;display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px}
+  .brand-dot{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 10px #10b981}
+  #brand-title{font:600 13px/1 system-ui,sans-serif;color:#fff;letter-spacing:-.01em}
+  #headcount-pill{font:600 11px/1 system-ui,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#cbd5e1}
+
+  /* Top-center Room Switcher */
+  #room-bar{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:999px}
+  .room-btn{background:transparent;border:1px solid transparent;color:#cbd5e1;padding:6px 12px;border-radius:999px;cursor:pointer;font:500 11.5px/1 system-ui,sans-serif;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .15s ease}
+  .room-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+  .room-btn.active{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.22);color:#fff}
+  .room-dot{width:7px;height:7px;border-radius:50%}
+
+  /* Top-right Toolbar */
+  #right-tools{position:fixed;top:16px;right:16px;z-index:30;display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:999px}
+  .tool-btn{width:34px;height:34px;border-radius:999px;background:transparent;border:1px solid transparent;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s ease}
+  .tool-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+  .tool-btn.active{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:#fff}
+
+  /* 3D Projected Labels */
+  .room-tag{position:absolute;transform:translate(-50%,-50%);padding:4px 10px;border-radius:8px;background:rgba(14,17,24,.72);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font:600 10.5px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
+  .agent-spot{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .12s ease}
+  .agent-spot:hover{transform:translate(-50%,-104%) scale(1.03);z-index:20}
+  .agent-bubble{padding:3px 10px;border-radius:9px;background:rgba(255,253,247,.95);color:#0f172a;border:1.5px solid rgba(15,23,42,.82);font:600 10.5px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .agent-pill{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(14,17,24,.86);border:1px solid rgba(255,255,255,.18);color:#fff;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .agent-pill span.role{opacity:.78;font-weight:400}
+  .agent-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+  .empty-seat{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;padding:4px 9px;border-radius:999px;background:rgba(14,17,24,.62);border:1px dashed rgba(255,255,255,.3);color:#94a3b8;font:500 10px/1.2 system-ui,sans-serif;white-space:nowrap;transition:all .15s ease}
+  .empty-seat:hover{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#fff}
+  body.hide-empty .empty-seat{display:none !important}
+
+  /* Agent Detail Drawer */
+  #agent-drawer{position:fixed;top:16px;right:68px;bottom:16px;width:360px;max-width:calc(100vw - 92px);z-index:40;display:flex;flex-direction:column;border-radius:18px;overflow:hidden}
+  #agent-drawer.hidden{display:none}
+  .ad-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .ad-avatar{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font:700 16px/1 system-ui,sans-serif;color:#fff;flex-shrink:0;border:2px solid rgba(255,255,255,.2)}
+  .ad-meta{flex:1;min-width:0}
+  .ad-name{font:600 15px/1.2 system-ui,sans-serif;color:#fff;display:flex;align-items:center;gap:6px}
+  .ad-dept{font:600 10px/1 system-ui,sans-serif;padding:3px 7px;border-radius:999px;border:1px solid currentColor}
+  .ad-role{color:#94a3b8;font-size:11.5px;margin-top:2px}
+  .ad-close{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;width:28px;height:28px;border-radius:999px;cursor:pointer}
+  .ad-tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .ad-tab{flex:1;background:transparent;border:1px solid transparent;color:#94a3b8;padding:7px 8px;border-radius:10px;cursor:pointer;font:500 11.5px/1 system-ui,sans-serif}
+  .ad-tab.active{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16);color:#fff}
+  .ad-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .ad-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+  .ad-form{display:flex;gap:6px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.22)}
+  .ad-form input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;color:#fff;font:inherit;outline:none}
+  .ad-form button{background:#f97316;color:#fff;border:none;border-radius:10px;padding:7px 12px;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer}
+
+  /* Hire Modal */
+  #hire-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  #hire-modal.hidden{display:none}
+  .hm-box{width:340px;max-width:92vw;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .hm-box h3{font:600 15px/1.2 system-ui,sans-serif;color:#fff}
+  .hm-box label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#cbd5e1}
+  .hm-box input,.hm-box select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;color:#fff;font:inherit;outline:none}
+  .hm-box option{background:#111827;color:#fff}
+  .hm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+  .hm-actions button{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font:600 12px/1 system-ui,sans-serif}
+  .hm-actions button.primary{background:#f97316;border-color:#f97316}
+</style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+  <div id="labels-layer"></div>
+
+  <div id="brand-bar" class="glass-pill">
+    <span class="brand-dot"></span>
+    <span id="brand-title">Ajan Ofisi • Mimari HQ</span>
+    <span id="headcount-pill">10 / 18 Koltuk</span>
+  </div>
+
+  <div id="room-bar" class="glass-pill">
+    <button class="room-btn active" data-room="all">Tüm Ofis</button>
+    <button class="room-btn" data-room="mgmt"><span class="room-dot" style="background:#f59e0b"></span>Yönetim</button>
+    <button class="room-btn" data-room="tech"><span class="room-dot" style="background:#38bdf8"></span>Yazılım &amp; SaaS</button>
+    <button class="room-btn" data-room="media"><span class="room-dot" style="background:#ec4899"></span>Medya &amp; Stüdyo</button>
+    <button class="room-btn" data-room="sales"><span class="room-dot" style="background:#10b981"></span>Satış &amp; Finans</button>
+  </div>
+
+  <div id="right-tools" class="glass-pill">
+    <button class="tool-btn" id="btn-home" title="Genel Açı">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-hire" title="Yeni Ajan Ekle">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+    </button>
+    <button class="tool-btn active" id="btn-empty" title="Boş Koltukları Göster/Gizle">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-atmo" title="Gündüz / Gece / Stüdyo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-fs" title="Tam Ekran">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+    <button class="tool-btn" id="btn-legacy" title="Eski Stüdyo Görünümü" onclick="location.href='/eski'">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+  </div>
+
+  <div id="agent-drawer" class="glass-pill hidden"></div>
+
+  <div id="hire-modal" class="hidden">
+    <form class="hm-box glass-pill" id="hire-form">
+      <h3>Yeni Ajan Ekle</h3>
+      <label>İsim<input name="name" required placeholder="Örn. Onur"></label>
+      <label>Görev / Rol<input name="role" required placeholder="Örn. DevOps &amp; Bulut"></label>
+      <label>Oda &amp; Boş Koltuk<select name="seatId" id="hire-seat-select"></select></label>
+      <label>Karakter Modeli
+        <select name="model">
+          <option value="nathan">Nathan</option>
+          <option value="sophia">Sophia</option>
+          <option value="manuel">Manuel</option>
+        </select>
+      </label>
+      <div class="hm-actions">
+        <button type="button" id="hire-cancel">İptal</button>
+        <button type="submit" class="primary">İşe Al</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="GLTFLoader.js"></script>
+  <script src="mimari.js"></script>
+</body>
+</html>
