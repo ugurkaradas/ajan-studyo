@@ -1,35 +1,25 @@
 (() => {
-  const NAMES = [
-    'Kaan (Koordinatör)', 'Emre (Kod & Mimari)', 'Defne (Tasarım)',
-    'Zeynep (Trend araştırması)', 'Mert (Veri & Analiz)', 'Kerem (Güvenlik)',
-    'Elif (İçerik)', 'Burak (Altyapı)', 'Selin (Test & QA)', 'Deniz (Yayın & Kurgu)'
+  const FALLBACK_NAMES = ['Kaan','Zeynep','Defne','Ece','Can','Selin','Emre','Burak','Mert','Elif'];
+  const FALLBACK_ROLES = [
+    'Genel Müdür','Sosyal Medya & Trend','Senaryo & İçerik','Görsel & UI/UX Tasarım',
+    'Video Prodüksiyon','Kalite & Güvenlik','Yazılım & SaaS Mimarı','ERP & CRM Uzmanı',
+    'B2B Satış & Müşteri','Finans & Analitik'
   ];
-  const TR_MAP = {
-    Atlas: ['Kaan', 'Koordinatör'], Vega: ['Emre', 'Kod & Mimari'], Luna: ['Defne', 'Tasarım'],
-    Nova: ['Zeynep', 'Trend araştırması'], Orion: ['Mert', 'Veri & Analiz'], Kaya: ['Kerem', 'Güvenlik'],
-    Maya: ['Elif', 'İçerik'], Titan: ['Burak', 'Altyapı'], Echo: ['Selin', 'Test & QA'],
-    Mira: ['Deniz', 'Yayın & Kurgu'], Pixel: ['Ece', 'Görsel Tasarım'], Max: ['Can', 'Kamera & Kurgu']
-  };
+  const DEPTS = [
+    ['Yönetim','#f59e0b'],['Medya & Stüdyo','#ec4899'],['Medya & Stüdyo','#ec4899'],
+    ['Medya & Stüdyo','#ec4899'],['Medya & Stüdyo','#ec4899'],['Yazılım & SaaS','#38bdf8'],
+    ['Yazılım & SaaS','#38bdf8'],['Yazılım & SaaS','#38bdf8'],['Satış & Finans','#10b981'],
+    ['Satış & Finans','#10b981']
+  ];
+  const getNames = () => window.officeData?.names || FALLBACK_NAMES;
+  const getRoles = () => window.officeData?.roles || FALLBACK_ROLES;
+
   function updateSpotLabels() {
+    const roles = getRoles();
     document.querySelectorAll('.spot').forEach((el, idx) => {
-      if (!el.dataset.baseName) {
-        const raw = el.textContent.trim().split(' (')[0].trim();
-        if (TR_MAP[raw]) el.dataset.baseName = raw;
-      }
-      const base = el.dataset.baseName;
-      if (!base) return;
-      const [trName, role] = TR_MAP[base];
-      if (el.dataset.ultraRole !== role) el.dataset.ultraRole = role;
+      if (roles[idx] && el.dataset.ultraRole !== roles[idx]) el.dataset.ultraRole = roles[idx];
       const st = window.liveRoom?.status?.(idx) || 'Çalışıyor';
       if (el.dataset.ultraCloud !== st) el.dataset.ultraCloud = st;
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      let node;
-      while ((node = walker.nextNode())) {
-        if (node.nodeValue.trim().length > 0) {
-          if (node.nodeValue.trim() !== trName) node.nodeValue = trName;
-          break;
-        }
-      }
     });
   }
   const spotStyle = document.createElement('style');
@@ -54,6 +44,9 @@
       box-shadow:0 4px 12px rgba(0,0,0,0.22);
       pointer-events:none;
     }
+    #panel .task .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+    #panel .task .bar > div{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+    #panel .task .bar button{width:auto !important;flex:0 0 auto;padding:6px 12px}
   `;
   document.head.appendChild(spotStyle);
   updateSpotLabels();
@@ -68,34 +61,60 @@
   // Inject styles
   const style = document.createElement('style');
   style.textContent = `
+    #ultra-toggle-fab {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      z-index: 910;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: rgba(18, 20, 26, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: all 0.18s ease;
+    }
+    #ultra-toggle-fab:hover, #ultra-toggle-fab.active {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
     #ultra-dock {
       position: fixed;
-      left: 18px;
-      bottom: 18px;
-      z-index: 900;
+      right: 64px;
+      top: 18px;
+      z-index: 905;
+      width: 250px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 16px;
-      background: rgba(12, 16, 26, 0.72);
+      background: rgba(12, 16, 26, 0.82);
       backdrop-filter: blur(16px) saturate(1.4);
       -webkit-backdrop-filter: blur(16px) saturate(1.4);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
       color: #f1f5f9;
       font: 500 12px/1.2 system-ui, -apple-system, sans-serif;
       user-select: none;
     }
+    #ultra-dock.hidden { display: none; }
     .ultra-group {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 4px;
-      padding-right: 8px;
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .ultra-group:last-child { border-right: none; padding-right: 0; }
+    .ultra-group:last-child { border-bottom: none; padding-bottom: 0; }
     .ultra-btn {
       background: rgba(255, 255, 255, 0.06);
       color: #cbd5e1;
@@ -164,14 +183,41 @@
   `;
   document.head.appendChild(style);
 
-  // Build Dock
+  // Clean monochrome SVG icons matching the studio toolbar
+  const ico = (d) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px">${d}</svg>`;
+  const ICONS = {
+    sun: ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+    moon: ico('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+    film: ico('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/>'),
+    coffee: ico('<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>'),
+    users: ico('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+    play: ico('<polygon points="5 3 19 12 5 21 5 3"/>'),
+    video: ico('<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>'),
+    volOff: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
+    volOn: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
+    map: ico('<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>'),
+    fs: ico('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')
+  };
+
+  // Build Toggle Button & Dock Popover
+  const fab = document.createElement('button');
+  fab.id = 'ultra-toggle-fab';
+  fab.title = 'Stüdyo Kontrolleri';
+  fab.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`;
+  document.body.appendChild(fab);
+
   const dock = document.createElement('div');
   dock.id = 'ultra-dock';
+  dock.className = 'hidden';
+  fab.addEventListener('click', () => {
+    const hidden = dock.classList.toggle('hidden');
+    fab.classList.toggle('active', !hidden);
+  });
   dock.innerHTML = `
     <div class="ultra-group" data-group="atmo">
-      <button class="ultra-btn active" data-atmo="day" title="Gündüz Işığı">☀️ Gündüz</button>
-      <button class="ultra-btn" data-atmo="night" title="Gece Modu">🌙 Gece</button>
-      <button class="ultra-btn" data-atmo="studio" title="Stüdyo Işığı">🎬 Stüdyo</button>
+      <button class="ultra-btn active" data-atmo="day" title="Gündüz Işığı">${ICONS.sun}Gündüz</button>
+      <button class="ultra-btn" data-atmo="night" title="Gece Modu">${ICONS.moon}Gece</button>
+      <button class="ultra-btn" data-atmo="studio" title="Stüdyo Işığı">${ICONS.film}Stüdyo</button>
     </div>
     <div class="ultra-group" data-group="cam">
       <button class="ultra-btn active" data-cam="overview">Genel</button>
@@ -180,13 +226,13 @@
       <button class="ultra-btn" data-cam="wide">Geniş</button>
     </div>
     <div class="ultra-group">
-      <button class="ultra-btn" id="ultra-coffee-btn" title="Rastgele Kahve Molası">☕ Mola</button>
-      <button class="ultra-btn" id="ultra-meet-btn" title="Toplantı Başlat / Bitir">📢 Toplantı</button>
-      <button class="ultra-btn" id="ultra-scenario-btn" title="Sabah Brifingi Senaryosu (B)">🚀 Senaryo</button>
-      <button class="ultra-btn" id="ultra-tour-btn" title="Otomatik Kamera Turu (T)">🎥 Tur</button>
-      <button class="ultra-btn" id="ultra-audio-btn" title="Ortam Sesi (A)">🔇 Ses</button>
-      <button class="ultra-btn active" id="ultra-map-btn" title="Canlı Mini Harita (M)">🗺️ Harita</button>
-      <button class="ultra-btn" id="ultra-fs-btn" title="Tam Ekran (F)">⛶</button>
+      <button class="ultra-btn" id="ultra-coffee-btn" title="Rastgele Kahve Molası">${ICONS.coffee}Mola</button>
+      <button class="ultra-btn" id="ultra-meet-btn" title="Toplantı Başlat / Bitir">${ICONS.users}Toplantı</button>
+      <button class="ultra-btn" id="ultra-scenario-btn" title="Sabah Brifingi Senaryosu (B)">${ICONS.play}Senaryo</button>
+      <button class="ultra-btn" id="ultra-tour-btn" title="Otomatik Kamera Turu (T)">${ICONS.video}Tur</button>
+      <button class="ultra-btn" id="ultra-audio-btn" title="Ortam Sesi (A)">${ICONS.volOff}Ses</button>
+      <button class="ultra-btn active" id="ultra-map-btn" title="Canlı Mini Harita (M)">${ICONS.map}Harita</button>
+      <button class="ultra-btn" id="ultra-fs-btn" title="Tam Ekran (F)" style="padding:6px 8px">${ICONS.fs.replace('margin-right:5px','margin-right:0')}</button>
     </div>
   `;
   document.body.appendChild(dock);
@@ -257,7 +303,7 @@
     if (audioCtx.state === 'suspended') audioCtx.resume();
     audioOn = !audioOn;
     masterGain.gain.setTargetAtTime(audioOn ? 0.35 : 0.0001, audioCtx.currentTime, 0.4);
-    audioBtn.textContent = audioOn ? '🔊 Ses' : '🔇 Ses';
+    audioBtn.innerHTML = (audioOn ? ICONS.volOn : ICONS.volOff) + 'Ses';
     audioBtn.classList.toggle('active', audioOn);
   }
   audioBtn.addEventListener('click', toggleAudio);
@@ -301,9 +347,9 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(241,245,249,0.85)';
+      ctx.fillStyle = 'rgba(241,245,249,0.88)';
       ctx.font = '9px system-ui, sans-serif';
-      ctx.fillText(NAMES[a.i] || `#${a.i}`, px + 7, py + 3);
+      ctx.fillText(getNames()[a.i] || `#${a.i}`, px + 7, py + 3);
     }
     statsEl.textContent = `${working}/${list.length} Aktif`;
   }
@@ -428,7 +474,7 @@
       const counts = new Map();
       for (const t of tasks) {
         if (t && (t.done || t.status === 'done' || t.status === 'tamamlandi')) {
-          const idx = typeof t.agent === 'number' ? t.agent : NAMES.findIndex(n => n.toLowerCase() === String(t.agent || t.owner || '').toLowerCase());
+          const idx = typeof t.agent === 'number' ? t.agent : getNames().findIndex(n => n.toLowerCase() === String(t.agent || t.owner || '').toLowerCase());
           if (idx >= 0) counts.set(idx, (counts.get(idx) || 0) + 1);
         }
       }
@@ -442,6 +488,182 @@
       lastDoneCount = counts;
     } catch {}
   }, 2000);
+
+  // ============================================================================
+  // Tabbed Agent Detail Drawer (Görevler / Takım İçi Konuşmalar / Geçmiş)
+  // ============================================================================
+  const CHAT_KEY = 'ofis_chat_v1';
+  const DEFAULT_CHATS = {
+    0: [{ from: 'Elif', text: 'Aylık SaaS MRR raporu hazır, onayına sundum.', time: '09:40' }, { from: 'Emre', text: 'E-Ticaret v2.4 canlıya alındı, performans stabil.', time: '10:15' }],
+    1: [{ from: 'Defne', text: 'Instagram Reels & YouTube Shorts takvimini paylaştım.', time: '11:05' }],
+    2: [{ from: 'Can', text: 'Lansman videosu senaryosu kurguya hazır.', time: '11:20' }],
+    3: [{ from: 'Emre', text: 'Yeni CRM dashboard UI bileşenleri Figma’dan aktarıldı.', time: '12:10' }],
+    4: [{ from: 'Zeynep', text: 'Stüdyo çekim ışıkları ve ses kaydı tamam.', time: '12:45' }],
+    5: [{ from: 'Emre', text: 'CRM API güvenlik taraması temiz çıktı.', time: '13:05' }],
+    6: [{ from: 'Burak', text: 'ERP e-fatura entegrasyon endpointleri test ortamında.', time: '13:20' }],
+    7: [{ from: 'Mert', text: 'B2B müşteri ERP stok modülü için demo talep etti.', time: '13:35' }],
+    8: [{ from: 'Burak', text: 'Müşteri demosu için test hesabı açıldı.', time: '13:50' }],
+    9: [{ from: 'Kaan', text: 'Q4 reklam bütçesi ve SaaS abonelik projeksiyonunu güncelleyelim.', time: '14:00' }]
+  };
+  let chatStore = {};
+  try { chatStore = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null') || DEFAULT_CHATS; } catch { chatStore = DEFAULT_CHATS; }
+  const saveChats = () => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(chatStore)); } catch {} };
+
+  const activityLog = Array.from({ length: 10 }, (_, i) => [{ time: '09:00', text: `${getNames()[i]} ofise giriş yaptı` }]);
+  const prevStatus = Array(10).fill('');
+  setInterval(() => {
+    if (!window.liveRoom?.status) return;
+    const now = new Date().toTimeString().slice(0, 5);
+    for (let i = 0; i < 10; i++) {
+      const st = window.liveRoom.status(i) || 'Çalışıyor';
+      if (st !== prevStatus[i]) {
+        if (prevStatus[i]) activityLog[i].unshift({ time: now, text: st });
+        if (activityLog[i].length > 25) activityLog[i].pop();
+        prevStatus[i] = st;
+      }
+    }
+  }, 1500);
+
+  const drawerStyle = document.createElement('style');
+  drawerStyle.textContent = `
+    #ultra-agent-drawer{position:fixed;top:18px;right:68px;bottom:18px;width:360px;max-width:calc(100vw - 90px);z-index:920;display:flex;flex-direction:column;border-radius:18px;background:rgba(14,17,24,.9);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.55);color:#f1f5f9;font:400 12.5px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+    #ultra-agent-drawer.hidden{display:none}
+    .uad-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .uad-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.2);flex-shrink:0}
+    .uad-meta{flex:1;min-width:0}
+    .uad-name{font:600 15px/1.2 system-ui,sans-serif;color:#fff;display:flex;align-items:center;gap:6px}
+    .uad-dept{font:600 10px/1 system-ui,sans-serif;padding:3px 7px;border-radius:999px;border:1px solid currentColor}
+    .uad-role{color:#94a3b8;font-size:11.5px;margin-top:2px}
+    .uad-stats{color:#cbd5e1;font-size:11px;margin-top:4px;display:flex;gap:10px}
+    .uad-close{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;width:28px;height:28px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .uad-close:hover{background:rgba(255,255,255,.18)}
+    .uad-tabs{display:flex;gap:4px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .uad-tab{flex:1;background:transparent;border:1px solid transparent;color:#94a3b8;padding:7px 8px;border-radius:10px;cursor:pointer;font:500 11.5px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:5px}
+    .uad-tab.active{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}
+    .uad-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+    .uad-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+    .uad-form{display:flex;gap:6px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.2)}
+    .uad-form input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;color:#fff;font:inherit;outline:none}
+    .uad-form button{background:#f97316;color:#fff;border:none;border-radius:10px;padding:7px 12px;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer}
+  `;
+  document.head.appendChild(drawerStyle);
+
+  const drawer = document.createElement('div');
+  drawer.id = 'ultra-agent-drawer';
+  drawer.className = 'hidden';
+  document.body.appendChild(drawer);
+
+  let activeAgent = -1, activeTab = 'tasks';
+  const fmtSec = (s) => `${Math.floor(s / 60)}dk ${s % 60}sn`;
+
+  function renderDrawer() {
+    if (activeAgent < 0) return;
+    const i = activeAgent;
+    const names = getNames(), roles = getRoles(), portraits = window.officeData?.portraits || [];
+    const [dept, deptCol] = DEPTS[i] || ['Genel', '#94a3b8'];
+    const st = window.liveRoom?.status?.(i) || 'Çalışıyor';
+    const stats = agentStats[i] || { workSec: 0, breakSec: 0 };
+
+    const tabIco = (d) => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    let bodyHtml = '', formHtml = '';
+
+    if (activeTab === 'tasks') {
+      const allJobs = window.officeData?.getJobs?.() || [];
+      const mine = allJobs.filter(j => Number(j.agent) === i);
+      bodyHtml = mine.length ? mine.map(j => `
+        <div class="uad-card">
+          <div style="font-weight:600;color:#fff">${j.title || 'Görev'}</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:3px">${j.project || 'Genel'} · ${['Bekliyor','Çalışılıyor','Onay bekliyor','Tamamlandı'][j.state] || 'Aktif'}</div>
+        </div>
+      `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Bu ajana atanmış görev yok.</div>';
+      formHtml = `<form class="uad-form" id="uad-task-form"><input placeholder="${names[i]} için yeni görev…" required><button type="submit">Ekle</button></form>`;
+    } else if (activeTab === 'chat') {
+      const msgs = chatStore[i] || [];
+      bodyHtml = msgs.length ? msgs.map(m => `
+        <div class="uad-card">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:#38bdf8;font-weight:600"><span>${m.from}</span><span style="color:#64748b">${m.time}</span></div>
+          <div style="margin-top:4px;color:#e2e8f0">${m.text}</div>
+        </div>
+      `).join('') : '<div style="color:#94a3b8;text-align:center;padding:24px 0">Henüz takım içi konuşma yok.</div>';
+      formHtml = `<form class="uad-form" id="uad-chat-form"><input placeholder="${names[i]}’a takım notu yaz…" required><button type="submit">Gönder</button></form>`;
+    } else {
+      const logs = activityLog[i] || [];
+      bodyHtml = logs.map(l => `
+        <div class="uad-card" style="display:flex;justify-content:space-between;align-items:center">
+          <span>${l.text}</span><span style="font-size:11px;color:#64748b">${l.time}</span>
+        </div>
+      `).join('');
+    }
+
+    drawer.innerHTML = `
+      <div class="uad-head">
+        <img class="uad-avatar" src="${portraits[i] || ''}" alt="${names[i]}">
+        <div class="uad-meta">
+          <div class="uad-name">${names[i]} <span class="uad-dept" style="color:${deptCol}">${dept}</span></div>
+          <div class="uad-role">${roles[i]}</div>
+          <div class="uad-stats"><span>Durum: <b style="color:#fff">${st}</b></span><span>Çalışma: ${fmtSec(stats.workSec)}</span></div>
+        </div>
+        <button class="uad-close" id="uad-close" title="Kapat">✕</button>
+      </div>
+      <div class="uad-tabs">
+        <button class="uad-tab ${activeTab==='tasks'?'active':''}" data-tab="tasks">${tabIco('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}Görevler</button>
+        <button class="uad-tab ${activeTab==='chat'?'active':''}" data-tab="chat">${tabIco('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Konuşmalar</button>
+        <button class="uad-tab ${activeTab==='history'?'active':''}" data-tab="history">${tabIco('<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>')}Geçmiş</button>
+      </div>
+      <div class="uad-body">${bodyHtml}</div>
+      ${formHtml}
+    `;
+
+    drawer.querySelector('#uad-close').onclick = () => { drawer.classList.add('hidden'); activeAgent = -1; };
+    drawer.querySelectorAll('.uad-tab').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; renderDrawer(); });
+    drawer.querySelector('#uad-task-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = e.target.querySelector('input');
+      const title = inp.value.trim();
+      if (!title || !window.officeData?.getJobs) return;
+      window.officeData.getJobs().unshift({ id: crypto.randomUUID(), agent: i, project: dept, lang: 'TR', title, state: 1 });
+      window.officeData.saveJobs?.();
+      activityLog[i].unshift({ time: new Date().toTimeString().slice(0, 5), text: `Yeni görev: ${title}` });
+      renderDrawer();
+    });
+    drawer.querySelector('#uad-chat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = e.target.querySelector('input');
+      const text = inp.value.trim();
+      if (!text) return;
+      chatStore[i] = chatStore[i] || [];
+      chatStore[i].unshift({ from: 'Kaan (Müdür)', text, time: new Date().toTimeString().slice(0, 5) });
+      saveChats();
+      renderDrawer();
+    });
+  }
+
+  window.openAgentDrawer = (idx) => {
+    activeAgent = idx;
+    activeTab = 'tasks';
+    drawer.classList.remove('hidden');
+    renderDrawer();
+  };
+
+  // Inject "Detay & Konuşmalar" button into #panel.profile when opened
+  const panelEl = document.getElementById('panel');
+  if (panelEl) {
+    new MutationObserver(() => {
+      if (!panelEl.hidden && panelEl.classList.contains('profile') && !panelEl.querySelector('#uad-open-btn')) {
+        const title = panelEl.querySelector('h2')?.textContent?.trim();
+        const idx = getNames().findIndex(n => title?.includes(n));
+        if (idx >= 0) {
+          const btn = document.createElement('button');
+          btn.id = 'uad-open-btn';
+          btn.textContent = 'Görevler & Takım Konuşmaları';
+          btn.style.marginTop = '6px';
+          btn.onclick = () => window.openAgentDrawer(idx);
+          panelEl.appendChild(btn);
+        }
+      }
+    }).observe(panelEl, { childList: true });
+  }
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.classList.contains('hidden')) { drawer.classList.add('hidden'); activeAgent = -1; } });
 
   drawMap();
 })();

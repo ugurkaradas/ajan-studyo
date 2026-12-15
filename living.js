@@ -658,7 +658,7 @@ function renderUpper(){
     wing.appendChild(d);return d
    })
   }
-  const v=new V(),names=['Kaan (Koordinatör)','Emre (Kod & Mimari)','Defne (Tasarım)','Zeynep (Trend araştırması)','Mert (Veri & Analiz)','Kerem (Güvenlik)','Elif (İçerik)','Burak (Altyapı)','Selin (Test & QA)','Deniz (Yayın & Kurgu)']
+  const v=new V(),names=['Kaan (Genel Müdür)','Zeynep (Sosyal Medya & Trend)','Defne (Senaryo & İçerik)','Ece (Görsel & UI/UX Tasarım)','Can (Video Prodüksiyon)','Selin (Kalite & Güvenlik)','Emre (Yazılım & SaaS Mimarı)','Burak (ERP & CRM Uzmanı)','Mert (B2B Satış & Müşteri)','Elif (Finans & Analitik)']
   wing._names.forEach((d,i)=>{
    if(!upstairs.has(i)){d.style.display='none';return}
    const u=crew[i];v.set(u.root.position.x,1.82,u.root.position.z).project(wingCam)
