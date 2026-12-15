@@ -673,6 +673,15 @@
     renderDrawer();
   };
 
+  // Open Agent Detail Drawer directly when clicking any agent's .spot badge
+  document.addEventListener('click', (e) => {
+    const spot = e.target.closest?.('.spot');
+    if (!spot) return;
+    const spots = [...document.querySelectorAll('.spot')];
+    const idx = spots.indexOf(spot);
+    if (idx >= 0) window.openAgentDrawer(idx);
+  });
+
   // Inject "Detay & Konuşmalar" button into #panel.profile when opened
   const panelEl = document.getElementById('panel');
   if (panelEl) {
