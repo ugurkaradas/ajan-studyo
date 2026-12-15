@@ -649,7 +649,7 @@ function renderUpper(){
   renderWorker(actor,elapsed+u.i*1.79,spot.path||false)
   u.mug.visible=false
  }
- if(upperActive){partitions.visible=false;
+ if(upperActive){
   gpu.render(scene,wingCam)
   if(!wing._names){
    wing._names=['Atlas','Vega','Luna','Nova','Orion','Kaya','Maya','Titan','Echo','Mira'].map(n=>{
@@ -701,31 +701,11 @@ function focusAgent(i){
  const {x,z}=u.root.position
  camera.position.set(x+3.2,4.4,z+6.2);camera.lookAt(x,.9,z);camera.zoom=1.8;camera.updateProjectionMatrix();camera.updateMatrixWorld()
 }
-let showPartitions=true
-const partitions=new T.Group();scene.add(partitions)
-const frameMat=new T.MeshStandardMaterial({color:0x1b1e24,metalness:.55,roughness:.38})
-const glassMat=new T.MeshStandardMaterial({color:0xe2f0ff,transparent:true,opacity:.14,roughness:.12,metalness:.15,depthWrite:false,side:T.DoubleSide})
-function addPartition(x,z,len,rotY,accentHex){
- const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotY
- const postGeo=new T.BoxGeometry(.045,1.35,.045)
- const pL=new T.Mesh(postGeo,frameMat);pL.position.set(-len/2,.675,0);pL.castShadow=true
- const pR=new T.Mesh(postGeo,frameMat);pR.position.set(len/2,.675,0);pR.castShadow=true
- const railGeo=new T.BoxGeometry(len,.04,.045)
- const rTop=new T.Mesh(railGeo,frameMat);rTop.position.set(0,1.33,0)
- const rBot=new T.Mesh(railGeo,frameMat);rBot.position.set(0,.02,0)
- const glass=new T.Mesh(new T.BoxGeometry(len-.06,1.26,.015),glassMat);glass.position.set(0,.68,0)
- const strip=new T.Mesh(new T.BoxGeometry(len,.018,.02),new T.MeshBasicMaterial({color:accentHex,transparent:true,opacity:.65}));strip.position.set(0,1.36,0)
- g.add(pL,pR,rTop,rBot,glass,strip);partitions.add(g)
-}
-addPartition(.76,-1.07,1.85,pi/2,0x38bdf8)
-addPartition(.76,1.07,1.85,pi/2,0x10b981)
-addPartition(3.62,3.24,1.75,pi/2,0xec4899)
-function setPartitions(on){showPartitions=!!on;partitions.visible=!upperActive&&showPartitions}
 function snapshot(){
  return crew.map((u,i)=>({i,x:u.root.position.x,z:u.root.position.z,status:status(i)||'Çalışıyor'}))
 }
 const api={auto:localStorage.getItem('coffee')!=='off',status,eligible,floorOf,get meeting(){return meeting},get ending(){return ending},
- setAtmosphere,getAtmosphere:()=>atmoMode,setCameraPreset,focusAgent,snapshot,setPartitions,getPartitions:()=>showPartitions,
+ setAtmosphere,getAtmosphere:()=>atmoMode,setCameraPreset,focusAgent,snapshot,
  brief(){if(!meeting){brief=true;meeting=true;returnAt=0;mark()}},
  meet(){if(meeting)ending=true;else meeting=true;mark()},
  choices(i){return options(i).map(a=>[a.type,labelsByType[a.type]])},

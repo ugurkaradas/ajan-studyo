@@ -54,11 +54,9 @@
     #panel .task .bar button{width:auto !important;flex:0 0 auto;padding:6px 12px}
     .spot.ultra-dimmed{opacity:.22 !important;transition:opacity .2s ease}
     .spot.ultra-dept-active{box-shadow:0 0 0 1.5px rgba(56,189,248,.65),0 6px 18px rgba(0,0,0,.35)}
-    #ultra-dept-bar{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:905;display:flex;align-items:center;gap:4px;padding:5px 8px;border-radius:999px;background:rgba(14,17,24,.82);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.4);font:500 11.5px/1 system-ui,-apple-system,sans-serif;user-select:none}
-    .udb-btn{background:transparent;border:1px solid transparent;color:#cbd5e1;padding:6px 11px;border-radius:999px;cursor:pointer;font:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .16s ease}
-    .udb-btn:hover{background:rgba(255,255,255,.08);color:#fff}
-    .udb-btn.active{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff}
-    .udb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+    .ultra-zone-plaque{position:absolute;transform:translate(-50%,-50%);z-index:12;background:rgba(15,23,42,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:4px 9px;color:#e2e8f0;font:600 10.5px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.28);transition:all .16s ease}
+    .ultra-zone-plaque:hover{background:rgba(30,41,59,.92);color:#fff}
+    .ultra-zone-plaque.active{background:rgba(15,23,42,.95);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 6px 16px rgba(0,0,0,.4)}
   `;
   document.head.appendChild(spotStyle);
   updateSpotLabels();
@@ -208,33 +206,36 @@
     volOff: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
     volOn: ico('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
     map: ico('<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>'),
-    grid: ico('<rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/>'),
     fs: ico('<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>')
   };
 
-  // Top-center Birim / Departman Bar
-  const deptBar = document.createElement('div');
-  deptBar.id = 'ultra-dept-bar';
-  const DEPT_TABS = [
-    ['all', 'Tümü (10)', '#94a3b8', 'overview'],
-    ['Yönetim', 'Yönetim (1)', '#f59e0b', 'dept_mgmt'],
-    ['Yazılım & SaaS', 'Yazılım & SaaS (3)', '#38bdf8', 'dept_tech'],
-    ['Medya & Stüdyo', 'Medya & Stüdyo (4)', '#ec4899', 'dept_media'],
-    ['Satış & Finans', 'Satış & Finans (2)', '#10b981', 'dept_sales']
-  ];
-  deptBar.innerHTML = DEPT_TABS.map(([id, label, col, cam], idx) =>
-    `<button class="udb-btn ${idx === 0 ? 'active' : ''}" data-dept="${id}" data-cam="${cam}">${id !== 'all' ? `<span class="udb-dot" style="background:${col}"></span>` : ''}${label}</button>`
-  ).join('');
-  document.body.appendChild(deptBar);
-  deptBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('.udb-btn');
-    if (!btn) return;
-    activeDept = btn.dataset.dept;
-    deptBar.querySelectorAll('.udb-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateSpotLabels();
-    window.liveRoom?.setCameraPreset?.(btn.dataset.cam);
-  });
+  // Desk-Zone Plaques inside .map (anchored to physical desk clusters)
+  const mapEl = document.querySelector('.map');
+  if (mapEl) {
+    const ZONES = [
+      ['Medya & İçerik', '39%', '62%', '#ec4899', 'Medya & Stüdyo', 'dept_media'],
+      ['Yazılım · SaaS · ERP', '63%', '84%', '#38bdf8', 'Yazılım & SaaS', 'dept_tech'],
+      ['Satış & Finans', '79%', '84%', '#10b981', 'Satış & Finans', 'dept_sales']
+    ];
+    const plaques = ZONES.map(([label, left, top, col, dept, cam]) => {
+      const b = document.createElement('button');
+      b.className = 'ultra-zone-plaque';
+      b.textContent = label;
+      b.style.left = left;
+      b.style.top = top;
+      b.style.borderLeft = `3px solid ${col}`;
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const same = activeDept === dept;
+        activeDept = same ? 'all' : dept;
+        plaques.forEach(p => p.classList.toggle('active', !same && p === b));
+        updateSpotLabels();
+        window.liveRoom?.setCameraPreset?.(same ? 'overview' : cam);
+      };
+      mapEl.appendChild(b);
+      return b;
+    });
+  }
 
   // Build Toggle Button & Dock Popover
   const fab = document.createElement('button');
@@ -269,7 +270,6 @@
       <button class="ultra-btn" id="ultra-tour-btn" title="Otomatik Kamera Turu (T)">${ICONS.video}Tur</button>
       <button class="ultra-btn" id="ultra-audio-btn" title="Ortam Sesi (A)">${ICONS.volOff}Ses</button>
       <button class="ultra-btn active" id="ultra-map-btn" title="Canlı Mini Harita (M)">${ICONS.map}Harita</button>
-      <button class="ultra-btn active" id="ultra-part-btn" title="Birim Bölmeleri">${ICONS.grid}Bölmeler</button>
       <button class="ultra-btn" id="ultra-fs-btn" title="Tam Ekran (F)" style="padding:6px 8px">${ICONS.fs.replace('margin-right:5px','margin-right:0')}</button>
     </div>
   `;
@@ -460,14 +460,6 @@
       else s.workSec++;
     }
   }, 1000);
-
-  // Partitions toggle
-  const partBtn = document.getElementById('ultra-part-btn');
-  partBtn.addEventListener('click', () => {
-    const next = !partBtn.classList.contains('active');
-    partBtn.classList.toggle('active', next);
-    window.liveRoom?.setPartitions?.(next);
-  });
 
   // Fullscreen toggle
   const fsBtn = document.getElementById('ultra-fs-btn');
